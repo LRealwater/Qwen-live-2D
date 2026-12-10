@@ -16,7 +16,7 @@
 </p>
 
 <p>
-  <img src="./docs/qwen-studio-preview.png" alt="Qwen-live-2D Studio Preview" width="96%" />
+  <img src="./docs/qwen-preview-v37.png" alt="Qwen-live-2D Studio Preview" width="96%" />
 </p>
 
 </div>
@@ -35,7 +35,7 @@
 - **100% Local Browser Runtime**: Zero proprietary SDKs, WebGL2 hardware stencil masking & 4×4 Cubic Bézier FFD, plus offline MediaPipe ARKit 52 face tracking.
 
 <p align="center">
-  <img src="./docs/qwen-expressions.png" alt="Qwen-chan 8 Expressions Showcase" width="96%" />
+  <img src="./docs/qwen-expressions-v37.png" alt="Qwen-chan 8 Expressions Showcase" width="96%" />
 </p>
 
 ## 🚀 Quick Start

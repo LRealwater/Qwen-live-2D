@@ -16,7 +16,7 @@
 </p>
 
 <p>
-  <img src="./docs/qwen-studio-preview.png" alt="Qwen-live-2D Studio Preview" width="96%" />
+  <img src="./docs/qwen-preview-v37.png" alt="Qwen-live-2D Studio Preview" width="96%" />
 </p>
 
 </div>
@@ -36,7 +36,7 @@
   - **原生 4× HD 手绘五官与 8 套精修表情**：覆盖 `默认 / 开心 / 专注 / 眨眼 / 困倦 / 害羞嘟嘴 / 惊讶 / 得意坏笑` 与 `A / I / U / E / O` 元音口型，支持高倍率特写依然锐利清晰。
 
 <p align="center">
-  <img src="./docs/qwen-expressions.png" alt="Qwen-chan 8 Expressions Showcase" width="96%" />
+  <img src="./docs/qwen-expressions-v37.png" alt="Qwen-chan 8 Expressions Showcase" width="96%" />
 </p>
 
 ### 2. 6 部位零割裂 2.5D 物理手感
