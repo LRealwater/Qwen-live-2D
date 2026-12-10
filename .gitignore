@@ -17,3 +17,6 @@ github-social-preview.png
 520954065f0b2315dac95d7df151307a.jpg
 assets-src/
 scripts/process_lumi_rig.mjs
+
+# Upstream Cloudflare deploy workflow (not used in this repo)
+.github/workflows/
