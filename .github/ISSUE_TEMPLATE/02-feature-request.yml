@@ -1,0 +1,33 @@
+name: ✨ Feature request / 功能建议
+description: Suggest a concrete improvement or new capability. 提出具体的新功能或改进。
+title: "[Feature]: "
+labels: ["enhancement", "status: needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For open-ended ideas, consider starting in [Discussions › Ideas](https://github.com/Misakago/langcore-live2d-studio/discussions/categories/ideas) first.
+        还不成熟的想法建议先发到讨论区 Ideas 分类。
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / motivation · 痛点与动机
+      description: What are you trying to do, and what gets in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution · 建议方案
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered · 其他备选方案
+  - type: checkboxes
+    id: contrib
+    attributes:
+      label: Contribution · 参与贡献
+      options:
+        - label: I'm willing to open a PR for this. 我愿意提交 PR 实现。

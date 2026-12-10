@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "id": "ziyun",
+  "order": -1,
+  "accent": "#7C6CE6",
+  "assetBase": "./characters/ziyun",
+  "rig": "rig.json",
+  "avatar": {
+    "candidates": ["avatar.png", "parts/face_base.png"],
+    "badgeStyle": "portrait"
+  },
+  "render": {
+    "bangsShadow": {
+      "alpha": 0.14,
+      "offsetY": 6.5
+    },
+    "headRestRollDeg": 3.5
+  },
+  "license": "Qwen Community Fanart (CC-BY-NC)",
+  "i18n": {
+    "zh-CN": {
+      "name": "千问酱",
+      "studioTitle": "千问酱 Studio",
+      "tagline": "Qwen 新中式紫发折扇 · 41 件零撕裂精模（4×超清五官）",
+      "featureHint": "4× 超清果冻眼与 AIUEO 口型、透眉透眼、无断层长裙与披风折扇联动",
+      "keywords": "千问 千问酱 qwen 紫韵 新中式 紫发 折扇 贝雷帽 麻花辫 换角色 switch character"
+    },
+    "zh-TW": {
+      "name": "千問醬",
+      "studioTitle": "千問醬 Studio",
+      "tagline": "Qwen 新中式紫髮折扇 · 41 件零撕裂精模（4×超清五官）",
+      "featureHint": "4× 超清果凍眼與 AIUEO 口型、透眉透眼、無斷層長裙與披風折扇聯動",
+      "keywords": "千問 千問醬 qwen 新中式 紫髮 折扇 貝雷帽 麻花辮 換角色 switch character"
+    },
+    "en": {
+      "name": "Qwen-chan",
+      "studioTitle": "Qwen-chan Studio",
+      "tagline": "Qwen Neo-Chinese Fan · 41-Part Zero-Tear Rig (4x HQ Face)",
+      "featureHint": "4x supersampled jelly eyes & AIUEO mouth, translucent brows, continuous gown & cloak physics",
+      "keywords": "qwen qwen-chan lavender chinese fan beret braid cloak switch character"
+    },
+    "ja": {
+      "name": "千問ちゃん",
+      "studioTitle": "千問ちゃん Studio",
+      "tagline": "Qwen ネオ中華扇 · 43パーツ NB3",
+      "featureHint": "7層ゼリー瞳・AIUEO口形・透け眉・波打ちロング＆扇子物理",
+      "keywords": "千問ちゃん qwen 中華 扇子 ベレー帽 キャラ切替"
+    },
+    "ko": {
+      "name": "큐원쨩",
+      "studioTitle": "큐원쨩 Studio",
+      "tagline": "Qwen 네오 중화 부채 · 43파츠 NB3",
+      "featureHint": "7층 젤리 눈·AIUEO 입모양·투명 눈썹·웨이브 헤어 및 부채 물리",
+      "keywords": "큐원쨩 qwen 부채 베레모 캐릭터 전환"
+    }
+  }
+}

@@ -1,0 +1,942 @@
+{
+  "schema": 2,
+  "modelName": "千问酱 Qwen-chan · True-2K + 4x Native HD Live2D v6",
+  "version": "6.0.0-2k-hd",
+  "canvasWidth": 864,
+  "canvasHeight": 1152,
+  "headPivot": [
+    432.0,
+    215.0
+  ],
+  "neckPivot": [
+    432.0,
+    232.0
+  ],
+  "eyeLCenter": [
+    454.0,
+    163.5
+  ],
+  "eyeRCenter": [
+    407.0,
+    170.0
+  ],
+  "mouthCenter": [
+    434.0,
+    197.5
+  ],
+  "parts": [
+    {
+      "id": "back_hair",
+      "name": "Back Hair (2K Wavy Lavender)",
+      "nameZh": "2K 波浪紫发后发",
+      "group": "hair",
+      "zIndex": 0,
+      "pivot": [
+        432.0,
+        125.0
+      ],
+      "meshCols": 16,
+      "meshRows": 14,
+      "src": "./characters/ziyun/parts/back_hair.png?v37",
+      "bounds": {
+        "x": 188,
+        "y": 72,
+        "w": 474,
+        "h": 471
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "body_inner",
+      "name": "Continuous 2K Gown & Cloak (Zero-Seam Mesh)",
+      "nameZh": "2K 完整新中式长裙与连体披风",
+      "group": "body",
+      "zIndex": 1,
+      "pivot": [
+        432.0,
+        232.0
+      ],
+      "meshCols": 24,
+      "meshRows": 40,
+      "src": "./characters/ziyun/parts/body_inner.png?v37",
+      "bounds": {
+        "x": 123,
+        "y": 194,
+        "w": 617,
+        "h": 885
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "neck_shadow",
+      "name": "Dynamic Chin Shadow",
+      "nameZh": "动态下颌颈影",
+      "group": "body",
+      "zIndex": 2,
+      "pivot": [
+        432.0,
+        224.0
+      ],
+      "meshCols": 6,
+      "meshRows": 4,
+      "src": "./characters/ziyun/parts/neck_shadow.png?v37",
+      "bounds": {
+        "x": 417,
+        "y": 211,
+        "w": 37,
+        "h": 28
+      },
+      "visible": true,
+      "opacity": 1.0,
+      "clipBy": "body_inner"
+    },
+    {
+      "id": "arm_R",
+      "name": "Right Hand & Floral Folding Fan (2K)",
+      "nameZh": "2K 右手与紫花折扇",
+      "group": "body",
+      "zIndex": 3,
+      "pivot": [
+        266.0,
+        344.0
+      ],
+      "meshCols": 10,
+      "meshRows": 14,
+      "src": "./characters/ziyun/parts/arm_R.png?v37",
+      "bounds": {
+        "x": 184,
+        "y": 191,
+        "w": 190,
+        "h": 303
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "arm_L",
+      "name": "Swinging Clasp Handbag & Gold Chains (2K)",
+      "nameZh": "2K 绣花手包与金链",
+      "group": "body",
+      "zIndex": 4,
+      "pivot": [
+        619.0,
+        492.0
+      ],
+      "meshCols": 10,
+      "meshRows": 14,
+      "src": "./characters/ziyun/parts/arm_L.png?v37",
+      "bounds": {
+        "x": 554,
+        "y": 492,
+        "w": 134,
+        "h": 270
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "ear_R",
+      "name": "Right 2K Earring",
+      "nameZh": "2K 右耳饰",
+      "group": "head",
+      "zIndex": 5,
+      "pivot": [
+        395.0,
+        200.0
+      ],
+      "meshCols": 4,
+      "meshRows": 4,
+      "src": "./characters/ziyun/parts/ear_R.png?v37",
+      "bounds": {
+        "x": 390,
+        "y": 199,
+        "w": 15,
+        "h": 35
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "face_base",
+      "name": "Clean 2K Porcelain Face",
+      "nameZh": "2K 无耳纯底脸",
+      "group": "head",
+      "zIndex": 6,
+      "pivot": [
+        432.0,
+        215.0
+      ],
+      "meshCols": 14,
+      "meshRows": 14,
+      "src": "./characters/ziyun/parts/face_base.png?v37",
+      "bounds": {
+        "x": 382,
+        "y": 85,
+        "w": 91,
+        "h": 137
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "blush_R",
+      "name": "Right Cheek Blush (4x HD)",
+      "nameZh": "右颊手绘红晕",
+      "group": "face",
+      "zIndex": 7,
+      "pivot": [
+        404.0,
+        185.0
+      ],
+      "meshCols": 4,
+      "meshRows": 4,
+      "src": "./characters/ziyun/parts/blush_R.png?v37",
+      "bounds": {
+        "x": 392,
+        "y": 176,
+        "w": 23,
+        "h": 18
+      },
+      "visible": true,
+      "opacity": 0.88
+    },
+    {
+      "id": "blush_L",
+      "name": "Left Cheek Blush (4x HD)",
+      "nameZh": "左颊手绘红晕",
+      "group": "face",
+      "zIndex": 8,
+      "pivot": [
+        459.0,
+        178.0
+      ],
+      "meshCols": 4,
+      "meshRows": 4,
+      "src": "./characters/ziyun/parts/blush_L.png?v37",
+      "bounds": {
+        "x": 447,
+        "y": 169,
+        "w": 23,
+        "h": 18
+      },
+      "visible": true,
+      "opacity": 0.88
+    },
+    {
+      "id": "nose",
+      "name": "Nose Tip (4x HD)",
+      "nameZh": "鼻尖高光",
+      "group": "face",
+      "zIndex": 9,
+      "pivot": [
+        431.5,
+        180.5
+      ],
+      "meshCols": 2,
+      "meshRows": 2,
+      "src": "./characters/ziyun/parts/nose.png?v37",
+      "bounds": {
+        "x": 429,
+        "y": 177,
+        "w": 4,
+        "h": 7
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "eye_R_sclera",
+      "name": "Right Eye Sclera (4x HD)",
+      "nameZh": "右眼白（遮罩）",
+      "group": "face",
+      "zIndex": 10,
+      "pivot": [
+        407.0,
+        170.0
+      ],
+      "meshCols": 8,
+      "meshRows": 4,
+      "src": "./characters/ziyun/parts/eye_R_sclera.png?v37",
+      "bounds": {
+        "x": 394,
+        "y": 158,
+        "w": 25,
+        "h": 22
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "eye_L_sclera",
+      "name": "Left Eye Sclera (4x HD)",
+      "nameZh": "左眼白（遮罩）",
+      "group": "face",
+      "zIndex": 11,
+      "pivot": [
+        454.0,
+        163.5
+      ],
+      "meshCols": 8,
+      "meshRows": 4,
+      "src": "./characters/ziyun/parts/eye_L_sclera.png?v37",
+      "bounds": {
+        "x": 442,
+        "y": 151,
+        "w": 25,
+        "h": 22
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "eye_R_iris",
+      "name": "Right Iris (4x HD)",
+      "nameZh": "右紫罗兰虹膜",
+      "group": "face",
+      "zIndex": 12,
+      "pivot": [
+        407.0,
+        170.0
+      ],
+      "meshCols": 6,
+      "meshRows": 6,
+      "src": "./characters/ziyun/parts/eye_R_iris.png?v37",
+      "bounds": {
+        "x": 397,
+        "y": 160,
+        "w": 19,
+        "h": 20
+      },
+      "visible": true,
+      "opacity": 1.0,
+      "clipBy": "eye_R_sclera"
+    },
+    {
+      "id": "eye_L_iris",
+      "name": "Left Iris (4x HD)",
+      "nameZh": "左紫罗兰虹膜",
+      "group": "face",
+      "zIndex": 13,
+      "pivot": [
+        454.0,
+        163.5
+      ],
+      "meshCols": 6,
+      "meshRows": 6,
+      "src": "./characters/ziyun/parts/eye_L_iris.png?v37",
+      "bounds": {
+        "x": 445,
+        "y": 154,
+        "w": 19,
+        "h": 20
+      },
+      "visible": true,
+      "opacity": 1.0,
+      "clipBy": "eye_L_sclera"
+    },
+    {
+      "id": "eye_R_highlight_sub",
+      "name": "Right Eye Sub-Highlight (4x HD)",
+      "nameZh": "右眼下反光",
+      "group": "face",
+      "zIndex": 14,
+      "pivot": [
+        407.0,
+        170.0
+      ],
+      "meshCols": 4,
+      "meshRows": 4,
+      "src": "./characters/ziyun/parts/eye_R_highlight_sub.png?v37",
+      "bounds": {
+        "x": 401,
+        "y": 171,
+        "w": 14,
+        "h": 8
+      },
+      "visible": true,
+      "opacity": 1.0,
+      "clipBy": "eye_R_sclera"
+    },
+    {
+      "id": "eye_L_highlight_sub",
+      "name": "Left Eye Sub-Highlight (4x HD)",
+      "nameZh": "左眼下反光",
+      "group": "face",
+      "zIndex": 15,
+      "pivot": [
+        454.0,
+        163.5
+      ],
+      "meshCols": 4,
+      "meshRows": 4,
+      "src": "./characters/ziyun/parts/eye_L_highlight_sub.png?v37",
+      "bounds": {
+        "x": 448,
+        "y": 164,
+        "w": 14,
+        "h": 8
+      },
+      "visible": true,
+      "opacity": 1.0,
+      "clipBy": "eye_L_sclera"
+    },
+    {
+      "id": "eye_R_highlight_main",
+      "name": "Right Eye Main Catchlight (4x HD)",
+      "nameZh": "右眼主高光",
+      "group": "face",
+      "zIndex": 16,
+      "pivot": [
+        407.0,
+        170.0
+      ],
+      "meshCols": 4,
+      "meshRows": 4,
+      "src": "./characters/ziyun/parts/eye_R_highlight_main.png?v37",
+      "bounds": {
+        "x": 405,
+        "y": 163,
+        "w": 8,
+        "h": 10
+      },
+      "visible": true,
+      "opacity": 1.0,
+      "clipBy": "eye_R_sclera"
+    },
+    {
+      "id": "eye_L_highlight_main",
+      "name": "Left Eye Main Catchlight (4x HD)",
+      "nameZh": "左眼主高光",
+      "group": "face",
+      "zIndex": 17,
+      "pivot": [
+        454.0,
+        163.5
+      ],
+      "meshCols": 4,
+      "meshRows": 4,
+      "src": "./characters/ziyun/parts/eye_L_highlight_main.png?v37",
+      "bounds": {
+        "x": 452,
+        "y": 157,
+        "w": 8,
+        "h": 10
+      },
+      "visible": true,
+      "opacity": 1.0,
+      "clipBy": "eye_L_sclera"
+    },
+    {
+      "id": "eye_R_starry",
+      "name": "Right Starry Eye Overlay (4x HD)",
+      "nameZh": "右星星眼叠层",
+      "group": "face",
+      "zIndex": 18,
+      "pivot": [
+        407.0,
+        170.0
+      ],
+      "meshCols": 4,
+      "meshRows": 4,
+      "src": "./characters/ziyun/parts/eye_R_starry.png?v37",
+      "bounds": {
+        "x": 400,
+        "y": 162,
+        "w": 13,
+        "h": 14
+      },
+      "visible": true,
+      "opacity": 1.0,
+      "clipBy": "eye_R_sclera"
+    },
+    {
+      "id": "eye_L_starry",
+      "name": "Left Starry Eye Overlay (4x HD)",
+      "nameZh": "左星星眼叠层",
+      "group": "face",
+      "zIndex": 19,
+      "pivot": [
+        454.0,
+        163.5
+      ],
+      "meshCols": 4,
+      "meshRows": 4,
+      "src": "./characters/ziyun/parts/eye_L_starry.png?v37",
+      "bounds": {
+        "x": 448,
+        "y": 155,
+        "w": 13,
+        "h": 14
+      },
+      "visible": true,
+      "opacity": 1.0,
+      "clipBy": "eye_L_sclera"
+    },
+    {
+      "id": "eye_R_lashes_lower",
+      "name": "Right Lower Eyelash (4x HD)",
+      "nameZh": "右下睫毛",
+      "group": "face",
+      "zIndex": 20,
+      "pivot": [
+        407.0,
+        170.0
+      ],
+      "meshCols": 6,
+      "meshRows": 2,
+      "src": "./characters/ziyun/parts/eye_R_lashes_lower.png?v37",
+      "bounds": {
+        "x": 401,
+        "y": 175,
+        "w": 13,
+        "h": 5
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "eye_L_lashes_lower",
+      "name": "Left Lower Eyelash (4x HD)",
+      "nameZh": "左下睫毛",
+      "group": "face",
+      "zIndex": 21,
+      "pivot": [
+        454.0,
+        163.5
+      ],
+      "meshCols": 6,
+      "meshRows": 2,
+      "src": "./characters/ziyun/parts/eye_L_lashes_lower.png?v37",
+      "bounds": {
+        "x": 449,
+        "y": 168,
+        "w": 13,
+        "h": 5
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "eye_R_lashes_upper",
+      "name": "Right Upper Eyelash (4x HD)",
+      "nameZh": "右上睫毛",
+      "group": "face",
+      "zIndex": 22,
+      "pivot": [
+        407.0,
+        170.0
+      ],
+      "meshCols": 8,
+      "meshRows": 4,
+      "src": "./characters/ziyun/parts/eye_R_lashes_upper.png?v37",
+      "bounds": {
+        "x": 387,
+        "y": 156,
+        "w": 33,
+        "h": 20
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "eye_L_lashes_upper",
+      "name": "Left Upper Eyelash (4x HD)",
+      "nameZh": "左上睫毛",
+      "group": "face",
+      "zIndex": 23,
+      "pivot": [
+        454.0,
+        163.5
+      ],
+      "meshCols": 8,
+      "meshRows": 4,
+      "src": "./characters/ziyun/parts/eye_L_lashes_upper.png?v37",
+      "bounds": {
+        "x": 440,
+        "y": 148,
+        "w": 33,
+        "h": 20
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "eye_R_crease",
+      "name": "Right Eyelid Crease (4x HD)",
+      "nameZh": "右双眼皮褶",
+      "group": "face",
+      "zIndex": 24,
+      "pivot": [
+        407.0,
+        170.0
+      ],
+      "meshCols": 6,
+      "meshRows": 2,
+      "src": "./characters/ziyun/parts/eye_R_crease.png?v37",
+      "bounds": {
+        "x": 395,
+        "y": 155,
+        "w": 22,
+        "h": 8
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "eye_L_crease",
+      "name": "Left Eyelid Crease (4x HD)",
+      "nameZh": "左双眼皮褶",
+      "group": "face",
+      "zIndex": 25,
+      "pivot": [
+        454.0,
+        163.5
+      ],
+      "meshCols": 6,
+      "meshRows": 2,
+      "src": "./characters/ziyun/parts/eye_L_crease.png?v37",
+      "bounds": {
+        "x": 441,
+        "y": 148,
+        "w": 22,
+        "h": 8
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "eye_R_closed",
+      "name": "Right Closed Eye (4x HD)",
+      "nameZh": "右闭眼睫毛",
+      "group": "face",
+      "zIndex": 26,
+      "pivot": [
+        407.0,
+        170.0
+      ],
+      "meshCols": 8,
+      "meshRows": 4,
+      "src": "./characters/ziyun/parts/eye_R_closed.png?v37",
+      "bounds": {
+        "x": 393,
+        "y": 162,
+        "w": 28,
+        "h": 18
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "eye_L_closed",
+      "name": "Left Closed Eye (4x HD)",
+      "nameZh": "左闭眼睫毛",
+      "group": "face",
+      "zIndex": 27,
+      "pivot": [
+        454.0,
+        163.5
+      ],
+      "meshCols": 8,
+      "meshRows": 4,
+      "src": "./characters/ziyun/parts/eye_L_closed.png?v37",
+      "bounds": {
+        "x": 440,
+        "y": 156,
+        "w": 28,
+        "h": 18
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "mouth_closed",
+      "name": "Closed Gentle Smile (4x HD)",
+      "nameZh": "闭嘴微笑线",
+      "group": "face",
+      "zIndex": 28,
+      "pivot": [
+        434.0,
+        197.5
+      ],
+      "meshCols": 8,
+      "meshRows": 3,
+      "src": "./characters/ziyun/parts/mouth_closed.png?v37",
+      "bounds": {
+        "x": 424,
+        "y": 193,
+        "w": 19,
+        "h": 8
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "mouth_pout",
+      "name": "Glossy Anime O-Mouth (4x HD)",
+      "nameZh": "嘟嘴O型嘴",
+      "group": "face",
+      "zIndex": 29,
+      "pivot": [
+        434.0,
+        198.0
+      ],
+      "meshCols": 6,
+      "meshRows": 4,
+      "src": "./characters/ziyun/parts/mouth_pout.png?v37",
+      "bounds": {
+        "x": 427,
+        "y": 191,
+        "w": 13,
+        "h": 14
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "mouth_cavity",
+      "name": "Open Mouth Cavity (4x HD)",
+      "nameZh": "张嘴口腔（遮罩）",
+      "group": "face",
+      "zIndex": 30,
+      "pivot": [
+        434.0,
+        198.5
+      ],
+      "meshCols": 8,
+      "meshRows": 6,
+      "src": "./characters/ziyun/parts/mouth_cavity.png?v37",
+      "bounds": {
+        "x": 424,
+        "y": 191,
+        "w": 20,
+        "h": 14
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "mouth_tongue",
+      "name": "Tongue (4x HD)",
+      "nameZh": "粉嫩舌头",
+      "group": "face",
+      "zIndex": 31,
+      "pivot": [
+        434.0,
+        198.5
+      ],
+      "meshCols": 6,
+      "meshRows": 4,
+      "src": "./characters/ziyun/parts/mouth_tongue.png?v37",
+      "bounds": {
+        "x": 424,
+        "y": 191,
+        "w": 20,
+        "h": 14
+      },
+      "visible": true,
+      "opacity": 1.0,
+      "clipBy": "mouth_cavity"
+    },
+    {
+      "id": "mouth_teeth",
+      "name": "Upper Teeth (4x HD)",
+      "nameZh": "珍珠上排牙",
+      "group": "face",
+      "zIndex": 32,
+      "pivot": [
+        434.0,
+        198.5
+      ],
+      "meshCols": 6,
+      "meshRows": 3,
+      "src": "./characters/ziyun/parts/mouth_teeth.png?v37",
+      "bounds": {
+        "x": 424,
+        "y": 191,
+        "w": 20,
+        "h": 14
+      },
+      "visible": true,
+      "opacity": 1.0,
+      "clipBy": "mouth_cavity"
+    },
+    {
+      "id": "mouth_lip_open",
+      "name": "Open Lip Contour (4x HD)",
+      "nameZh": "张嘴唇线",
+      "group": "face",
+      "zIndex": 33,
+      "pivot": [
+        434.0,
+        198.5
+      ],
+      "meshCols": 8,
+      "meshRows": 6,
+      "src": "./characters/ziyun/parts/mouth_lip_open.png?v37",
+      "bounds": {
+        "x": 424,
+        "y": 191,
+        "w": 20,
+        "h": 14
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "brow_R",
+      "name": "Right Eyebrow (4x HD)",
+      "nameZh": "右眉毛",
+      "group": "face",
+      "zIndex": 34,
+      "pivot": [
+        402.0,
+        147.0
+      ],
+      "meshCols": 6,
+      "meshRows": 2,
+      "src": "./characters/ziyun/parts/brow_R.png?v37",
+      "bounds": {
+        "x": 390,
+        "y": 144,
+        "w": 26,
+        "h": 9
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "brow_L",
+      "name": "Left Eyebrow (4x HD)",
+      "nameZh": "左眉毛",
+      "group": "face",
+      "zIndex": 35,
+      "pivot": [
+        452.0,
+        140.0
+      ],
+      "meshCols": 6,
+      "meshRows": 2,
+      "src": "./characters/ziyun/parts/brow_L.png?v37",
+      "bounds": {
+        "x": 440,
+        "y": 137,
+        "w": 26,
+        "h": 9
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "hair_side_R",
+      "name": "Right Side Hair Lock (2K)",
+      "nameZh": "2K 右鬓碎发",
+      "group": "hair",
+      "zIndex": 36,
+      "pivot": [
+        388.0,
+        165.0
+      ],
+      "meshCols": 8,
+      "meshRows": 14,
+      "src": "./characters/ziyun/parts/hair_side_R.png?v37",
+      "bounds": {
+        "x": 367,
+        "y": 133,
+        "w": 40,
+        "h": 153
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "hair_side_L",
+      "name": "Left Side Hair & Chest Braid (2K)",
+      "nameZh": "2K 左鬓与胸前麻花辫",
+      "group": "hair",
+      "zIndex": 37,
+      "pivot": [
+        486.0,
+        155.0
+      ],
+      "meshCols": 10,
+      "meshRows": 20,
+      "src": "./characters/ziyun/parts/hair_side_L.png?v37",
+      "bounds": {
+        "x": 436,
+        "y": 95,
+        "w": 76,
+        "h": 263
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "ear_L",
+      "name": "Left 2K Ear & Earring",
+      "nameZh": "2K 左耳与耳饰",
+      "group": "head",
+      "zIndex": 38,
+      "pivot": [
+        478.0,
+        178.0
+      ],
+      "meshCols": 4,
+      "meshRows": 4,
+      "src": "./characters/ziyun/parts/ear_L.png?v37",
+      "bounds": {
+        "x": 469,
+        "y": 156,
+        "w": 21,
+        "h": 64
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "hair_bangs",
+      "name": "Front Bangs (2K)",
+      "nameZh": "2K 前额刘海",
+      "group": "hair",
+      "zIndex": 39,
+      "pivot": [
+        430.0,
+        125.0
+      ],
+      "meshCols": 12,
+      "meshRows": 10,
+      "src": "./characters/ziyun/parts/hair_bangs.png?v37",
+      "bounds": {
+        "x": 361,
+        "y": 59,
+        "w": 141,
+        "h": 114
+      },
+      "visible": true,
+      "opacity": 1.0
+    },
+    {
+      "id": "hair_bangs_beret",
+      "name": "Tilted Qwen Emblem Beret (2K)",
+      "nameZh": "2K 千问徽章贝雷帽",
+      "group": "hair",
+      "zIndex": 40,
+      "pivot": [
+        380.0,
+        108.0
+      ],
+      "meshCols": 10,
+      "meshRows": 10,
+      "src": "./characters/ziyun/parts/hair_bangs_beret.png?v37",
+      "bounds": {
+        "x": 326,
+        "y": 42,
+        "w": 126,
+        "h": 177
+      },
+      "visible": true,
+      "opacity": 1.0
+    }
+  ]
+}
