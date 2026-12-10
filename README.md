@@ -1,217 +1,96 @@
-> **Upstream Attribution & Modification Notice (AGPL-3.0)**
->
-> This repository ([`LRealwater/Qwen-live-2D`](https://github.com/LRealwater/Qwen-live-2D)) is a **modified derivative project** based on the open-source [**LangCore Live2D Studio**](https://github.com/Misakago/langcore-live2d-studio) by **Misakago / LangCore Tech**, modified in **2026**.
->
-> - **What was added / modified**:
->   - Added a **True-2K / 4× HD** community fan-art Live2D character pack for **Qwen-chan (千问酱 / `ziyun`)** (`public/characters/ziyun/`, `src/characters/ziyun/`, `scripts/recipes/ziyun_2k_extract.py`).
->   - Enhanced the WebGL2 engine (`src/engine/webglRenderer.ts`, `src/engine/physics.ts`, `src/App.tsx`) with zero-seam continuous garment rigging, 6-part prop/earring/beret physics, configurable resting head-roll calibration (`render.headRestRollDeg`), refined 8 expressions & AIUEO vowels, and 5-zone click interactions.
-> - **Licenses & Asset Separation**:
->   - All source code (including all modifications) remains licensed under **GNU AGPL-3.0** (see [`./LICENSE`](./LICENSE)).
->   - All original upstream character artwork, demo media, and LangCore / Noumi brand assets remain the property of **Misakago / LangCore Tech** under their original **CC BY-NC-ND 4.0** license (see [`./ASSETS_LICENSE.md`](./ASSETS_LICENSE.md)) and have not been modified.
->   - The newly added **Qwen-chan (`ziyun`)** character pack is a **non-commercial community fan-art creation** for personal learning & showcase only, not affiliated with or endorsed by Alibaba Cloud / Qwen.
-
----
-
 <div align="center">
 
 <p>
-  <strong>English</strong> ·
-  <a href="./README.zh-CN.md">简体中文</a> ·
-  <a href="./README.ja.md">日本語</a> ·
-  <a href="./README.ko.md">한국어</a>
+  <strong>简体中文</strong> ·
+  <a href="./README.en.md">English</a>
 </p>
 
-# LangCore Live2D Studio
+# Qwen-live-2D（千问酱 Live2D Studio）
 
-**1 Character Sheet → 47-Part Live2D Rig with Nano Banana 3 · Zero-SDK WebGL2 · Local ARKit 52 Face Tracking**
+**真 2K / 4× HD 像素级拆件 · 零官方 SDK 自研 WebGL2 · 6 部位柔顺物理 · 本地 ARKit 52 实时面捕**
 
 <p>
-  <a href="https://langcore-live2d-studio.togetherconsider.workers.dev"><img src="https://img.shields.io/badge/Live%20Demo-Try%20Now-2557D6?style=for-the-badge&logo=cloudflare&logoColor=white" alt="Live Demo" /></a>
-  <a href="https://github.com/Misakago/langcore-live2d-studio/stargazers"><img src="https://img.shields.io/github/stars/Misakago/langcore-live2d-studio?style=for-the-badge&color=f59e0b" alt="GitHub Stars" /></a>
-  <a href="https://github.com/Misakago/langcore-live2d-studio/discussions"><img src="https://img.shields.io/badge/Discussions-Join-6366f1?style=for-the-badge&logo=github&logoColor=white" alt="Discussions" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/Code-AGPL--3.0-10b981?style=for-the-badge" alt="AGPL-3.0 License" /></a>
-  <a href="./ASSETS_LICENSE.md"><img src="https://img.shields.io/badge/Assets-CC%20BY--NC--ND%204.0-f59e0b?style=for-the-badge" alt="Assets CC BY-NC-ND 4.0" /></a>
-  <a href="./.agents/skills/nb3-live2d-studio/SKILL.md"><img src="https://img.shields.io/badge/Agent%20Skill-Included-7c3aed?style=for-the-badge" alt="Agent Skill" /></a>
-  <a href="https://www.bilibili.com/video/BV1vgCez2Ekv/"><img src="https://img.shields.io/badge/Bilibili-Demo-00A1D6?style=for-the-badge&logo=bilibili&logoColor=white" alt="Bilibili Demo" /></a>
-  <a href="https://x.com/misakagogogo/status/2130546112713179347"><img src="https://img.shields.io/badge/X-Showcase-111827?style=for-the-badge&logo=x&logoColor=white" alt="X Showcase" /></a>
+  <a href="./public/characters/ziyun/NOTICE.md"><img src="https://img.shields.io/badge/Character-Qwen--chan%20Fanart-7c3aed?style=for-the-badge" alt="Qwen-chan Fanart" /></a>
+  <a href="https://github.com/Misakago/langcore-live2d-studio"><img src="https://img.shields.io/badge/Based%20on-LangCore%20Live2D%20Studio-2557D6?style=for-the-badge" alt="Upstream Credit" /></a>
 </p>
 
 <p>
-  <a href="https://langcore-live2d-studio.togetherconsider.workers.dev">
-    <img src="./docs/hero-banner.jpg" alt="LangCore Live2D Studio — 1 Sheet to 47-Part Live2D" width="100%" />
-  </a>
+  <img src="./docs/qwen-studio-preview.png" alt="Qwen-live-2D Studio Preview" width="96%" />
 </p>
 
 </div>
 
-A zero-SDK, browser-native WebGL2 Live2D Studio featuring **LangCore (语核酱)** — decomposed from a single character sheet into **47 pixel-aligned RGBA layers** with **Nano Banana 3**, driven by custom 4×4 Cubic Bézier FFD, WebGL2 Hardware Stencil masking, Physics3 coupled pendulums, and 100% local MediaPipe ARKit 52 face tracking.
-
-- **Live Demo (Desktop & Mobile)**: https://langcore-live2d-studio.togetherconsider.workers.dev
-- **Demo on Bilibili**: https://www.bilibili.com/video/BV1vgCez2Ekv/
-- **Showcase on X (Twitter)**: https://x.com/misakagogogo/status/2130546112713179347
-- **About LangCore / Noumi**: Inspired by the mascot of **LangCore Tech (语核科技)** — visit [langcore.cn](https://langcore.cn/?s=misaka) (China) or [noumi.ai](https://noumi.ai/?s=misaka) (Global) to explore the AI ecosystem behind her.
+> **开源来源与修改声明（AGPL-3.0）**
+>
+> 本项目（[`LRealwater/Qwen-live-2D`](https://github.com/LRealwater/Qwen-live-2D)）基于 **Misakago / 语核科技（LangCore）** 开源的 [**LangCore Live2D Studio**](https://github.com/Misakago/langcore-live2d-studio) 进行二次开发与深度定制（2026）。全部源代码及修改均严格遵循原仓库的 **GNU AGPL-3.0** 协议继续开源。
 
 ---
 
-## Demo
+## ✨ 项目特色
+
+### 1. 真 2K 身体 + 原生 4× HD 五官（41 层高精度拆件）
+- 为 **千问酱（Qwen-chan / `ziyun`）** 量身打造的多尺度拆件管线（[`scripts/recipes/ziyun_2k_extract.py`](./scripts/recipes/ziyun_2k_extract.py)）：
+  - **2K 零割裂连体衣裙（`body_inner`，`24×40` 网格）**：立领盘扣旗袍、双肩、双袖腕口、左手链环、腰结流苏、披风、百褶裙与鞋履一体化统一网格，大幅摆动 **0 撕裂、0 断层**。
+  - **完整无裁切飘逸长发（`back_hair`）**：支持 ±28° 大幅摆动不露白边、不出现双头顶重影；胸前麻花辫背后采用像素级对齐补绘内衣，摆动自然不穿帮。
+  - **原生 4× HD 手绘五官与 8 套精修表情**：覆盖 `默认 / 开心 / 专注 / 眨眼 / 困倦 / 害羞嘟嘴 / 惊讶 / 得意坏笑` 与 `A / I / U / E / O` 元音口型，支持高倍率特写依然锐利清晰。
 
 <p align="center">
-  <a href="https://langcore-live2d-studio.togetherconsider.workers.dev">
-    <img src="./docs/demo-preview.gif" alt="LangCore Live2D Studio demo — Physics3 and ARKit 52 tracking" width="100%" />
-  </a>
+  <img src="./docs/qwen-expressions.png" alt="Qwen-chan 8 Expressions Showcase" width="96%" />
 </p>
 
----
+### 2. 6 部位零割裂 2.5D 物理手感
+- **刺绣手包重力钟摆**：`arm_L` 手包与底部流苏随身体惯性轻摆（限幅 ±8.3°，绝不拉裂手腕）。
+- **折扇呼吸联动微摇**：`arm_R` 紫花折扇与吊坠随呼吸与情绪自然轻晃（限幅 ±5.6°）。
+- **耳坠独立垂摆**：耳廓顶部锁定贴合脸颊，仅下方金色吊坠随转头惯性晃动。
+- **分层发丝与贝雷帽视差**：前刘海、胸前麻花辫、大波浪后发分层阻尼 + 贝雷帽 2.5D 立体视差 + 眼瞳高光微弹。
+- **优雅默认歪头角校准**：通过角色配置 `render.headRestRollDeg` 校准至约 `4.5°` 自然灵动倾角。
 
-## Studio Preview (Desktop & Mobile)
-
-<table>
-  <tr>
-    <td width="72%" align="center">
-      <img src="./docs/studio-desktop.png" alt="Desktop Live2D Studio" width="100%" /><br/>
-      <sub><strong>Desktop Studio</strong> — 47-part inspector, zoom lightbox, Physics3 & local ARKit 52</sub>
-    </td>
-    <td width="28%" align="center">
-      <img src="./docs/studio-mobile.png" alt="Mobile Live2D Studio" width="100%" /><br/>
-      <sub><strong>Mobile Studio</strong> — Multi-touch gestures & non-blocking sheets</sub>
-    </td>
-  </tr>
-</table>
+### 3. 5 部位点击互动 + 纯本地隐私面捕
+- **5 部位精准点击反馈**：支持点击 **摸头（头顶/贝雷帽）**、**捏脸颊**、**轻点折扇**、**碰手包**、**点千问徽章**，触发柔和表情过渡、物理反应与气泡反馈。
+- **零官方 SDK WebGL2 + MediaPipe ARKit 52**：纯浏览器端 60 FPS 渲染，摄像头面捕 100% 本地推理不上传任何数据，支持绿幕/透明背景与快捷键控制。
 
 ---
 
-## Highlights
+## 🚀 快速启动
 
-- **47-Part Nano Banana 3 Rig**: 7-layer jelly eyes per eye (stencil-clipped sclera, iris, dual highlights, starry overlay, upper/lower lashes, crease, happy closed lid), 6-layer AIUEO + VBridger mouth, earless face base + negative-parallax ears + high-parallax nose, layered hair, jacket, pleated skirt, straps, ribbons, and glowing cybernetic cat ears.
-- **Zero-SDK WebGL2 2.5D Engine** (`src/engine/`): No closed-source Cubism SDK dependency. Features 4×4 Cubic Bézier surface FFD, 1D Bézier path deformation, unified `Body → Neck → Head` forward kinematics (zero head-neck detachment), and authentic anime rendering passes (**translucent brows & lashes over bangs** + dynamic bangs forehead cast shadow).
-- **Physics3 Coupled Multi-Pendulums** (`src/engine/physics.ts`): 10 coupled spring-pendulum chains for bangs, 3-step side/back hair, bouncy ahoge, cat ears, 2D eye-jelly highlights, outer eyelash micro-wiggle, pleated skirt, and dangling ribbons.
-- **100% Local Privacy Face Tracking** (`src/engine/faceTracker.ts`): Bundled MediaPipe Face Landmarker (ARKit 52) + per-channel One-Euro adaptive filter + microphone lip-sync + **Privacy Mode** (renders dark facial landmarks only, hiding raw webcam video).
-- **Interactive Layer Zoom Lightbox**: Click any of the 47 layers to inspect transparent RGBA details at `50%–500%` zoom with light/dark checkerboard toggle and single-layer PNG download.
-- **Desktop & Mobile Adaptive + 5 Languages**: Material Design 3 + Apple HIG frosted-glass UI with **简体中文 / 繁體中文 / English / 日本語 / 한국어**, light/dark themes, multi-touch pinch/pan/follow gestures, and non-blocking mobile bottom sheets.
-
----
-
-## Reusable Agent Skill (`nb3-live2d-studio`)
-
-This repository ships a complete, production-tested **Agent Skill** at [`.agents/skills/nb3-live2d-studio/SKILL.md`](./.agents/skills/nb3-live2d-studio/SKILL.md) so AI coding agents (Antigravity, Claude Code, Cursor, etc.) can replicate this exact end-to-end Live2D workflow for **any new character**:
-
-- **Entrypoint**: [`.agents/skills/nb3-live2d-studio/SKILL.md`](./.agents/skills/nb3-live2d-studio/SKILL.md) — 6-phase orchestrator & hard quality gates.
-- **Reference Guides**:
-  - [`nb3-part-decomposition.md`](./.agents/skills/nb3-live2d-studio/references/nb3-part-decomposition.md) — 47-part PSD layering hierarchy, Nano Banana 3 prompt playbook & pixel-aligned `pngjs` extraction.
-  - [`webgl2-rig-physics-anime.md`](./.agents/skills/nb3-live2d-studio/references/webgl2-rig-physics-anime.md) — Zero-SDK WebGL2 Bézier FFD, Hardware Stencil masking, `Body → Neck → Head` FK (zero neck detachment), eye anti-shear, and anime translucent brows/lashes.
-  - [`studio-ui-tracking-mobile.md`](./.agents/skills/nb3-live2d-studio/references/studio-ui-tracking-mobile.md) — MD3 + Apple HIG desktop & mobile Studio UI, local MediaPipe ARKit 52 + One-Euro filter, Privacy Mode, and multi-touch gestures.
-  - [`packaging-qa-cloudflare.md`](./.agents/skills/nb3-live2d-studio/references/packaging-qa-cloudflare.md) — Zero-CDN static bundling, Playwright WebGL visual QA, demo recording, and Cloudflare Workers Static Assets deployment.
-
-**How to use in your own project**: copy `.agents/skills/nb3-live2d-studio/` into your workspace `.agents/skills/` directory (or global `~/.gemini/config/skills/`), give your agent a character reference sheet, and ask it to follow `nb3-live2d-studio`.
-
----
-
-## Quick Start
+需要 **Node.js 18+**（推荐 20+）：
 
 ```bash
+git clone https://github.com/LRealwater/Qwen-live-2D.git
+cd Qwen-live-2D
 npm install
 npm run dev
 ```
 
-Build a 100% self-contained static bundle (`base: './'`, zero external CDN dependencies):
+启动后在浏览器访问终端提示的本地地址（默认 `http://localhost:5173`）即可体验。
+
+构建生产版本：
 
 ```bash
 npm run build
 ```
 
-Deploy directly to Cloudflare Workers Static Assets:
+---
 
-```bash
-npx wrangler deploy
-```
+## 📁 核心定制文件一览
 
-Production deploys also run from GitHub Actions on a published **Release** (workflow: `.github/workflows/deploy.yml`). Set repository secrets `CLOUDFLARE_API_TOKEN` (Workers Scripts Edit) and `CLOUDFLARE_ACCOUNT_ID`, then `gh release create`. Manual runs: **Actions → Deploy Cloudflare Workers → Run workflow**.
+| 路径 | 说明 |
+| --- | --- |
+| `public/characters/ziyun/` | 千问酱 41 层真 2K / 4× HD 透明 PNG 拆件、`rig.json`、`avatar.png` 与声明文件 |
+| `src/characters/ziyun/pack.json` | 角色配置清单（物理参数、默认头倾角校准、渲染配置） |
+| `scripts/recipes/ziyun_2k_extract.py` | 真 2K + 4× HD 自动拆件、无接缝补全与 `rig.json` 导出脚本 |
+| `src/engine/webglRenderer.ts` | WebGL2 4×4 Bézier FFD 网格变形、眼睑/表情曲率、5 部位点击命中检测与反应系统 |
+| `src/engine/physics.ts` | 耦合摆锤物理（分层头发、折扇、手包、耳坠、贝雷帽） |
+| `src/App.tsx` | 交互工作台 UI、表情切换、视角缩放平移与点击气泡反馈 |
 
 ---
 
-## Project Structure
+## 📜 开源协议与致谢
 
-```text
-.
-├── .agents/skills/nb3-live2d-studio/  # Reusable end-to-end Agent Skill & references
-├── public/
-│   ├── model/                         # 47-part LangCore RGBA textures & rig.json
-│   └── mediapipe/                     # Local MediaPipe Vision WASM & face_landmarker.task
-├── scripts/
-│   └── process_rig.mjs                # Automated pixel-aligned RGBA extraction pipeline
-├── src/
-│   ├── engine/                        # WebGL2 renderer, Bézier FFD, Physics3, face tracker
-│   ├── components/                    # Desktop & Mobile MD3 + Apple HIG Studio UI
-│   ├── i18n/                          # 5-language translations (zh-CN/zh-TW/en/ja/ko)
-│   └── types/                         # Rig manifest, parameter & expression definitions
-└── wrangler.jsonc                     # Cloudflare Workers Static Assets config
-```
-
----
-
-## Links & Support
-
-- **LangCore Tech (语核科技官网)**: https://langcore.cn/?s=misaka
-- **Noumi (Global)**: https://noumi.ai/?s=misaka
-- **Live Studio**: https://langcore-live2d-studio.togetherconsider.workers.dev
-- **Discussions**: https://github.com/Misakago/langcore-live2d-studio/discussions
-- **Bilibili**: https://www.bilibili.com/video/BV1vgCez2Ekv/
-- **X (Twitter)**: https://x.com/misakagogogo/status/2130546112713179347
-
-If this project or Agent Skill inspired you, consider giving it a **Star** ⭐ — it really helps!
-
----
-
-## License
-
-This project uses a **Code + Assets Dual-Scope License**:
-
-- **Source Code (`src/`, `scripts/`, `.agents/`, configs)**: Licensed under **[GNU AGPL-3.0](./LICENSE)**. Deploying a modified version as a hosted SaaS requires open-sourcing your modifications; for closed-source commercial or proprietary SaaS licensing, please contact the maintainers.
-- **Character Artwork & Model Assets (`public/model/`, `docs/*.png|jpg|gif`, future `presets/`)**: Licensed separately under **[CC BY-NC-ND 4.0](./ASSETS_LICENSE.md)** (non-commercial learning & showcase only; commercial use requires written permission).
-- **Third-Party MediaPipe Assets (`public/mediapipe/`)**: Apache-2.0.
-
----
-
-## Studio UI — this is not coincidence
-
-The Studio information architecture, interaction, and copy in this repo are LangCore originals, not a generic Live2D template. Canonical UI: [live demo](https://langcore-live2d-studio.togetherconsider.workers.dev). English source string: `Double-click slider to reset` (`src/i18n/translations.tsx`).
-
-<table>
-<tr>
-<th>This project</th>
-<th><a href="https://github.com/lobehub/lobehub-live2d-studio">LobeHub</a></th>
-</tr>
-<tr>
-<td><img src="./docs/studio-desktop.png" alt="LangCore Live2D Studio original UI" /></td>
-<td><img src="./docs/compare-studio-lobehub.jpg" alt="lobehub/lobehub-live2d-studio reproducing the Studio chrome" /></td>
-</tr>
-<tr>
-<th>PixTV (commercial)</th>
-<th>Mixel (commercial)</th>
-</tr>
-<tr>
-<td><img src="./docs/compare-studio-pixtv.jpg" alt="PixTV AI Live 2D commercial clone of the Studio chrome" /></td>
-<td><img src="./docs/compare-studio-mixel.jpg" alt="Mixel Live2D Studio commercial clone of the Studio chrome" /></td>
-</tr>
-</table>
-
-[lobehub/lobehub-live2d-studio](https://github.com/lobehub/lobehub-live2d-studio) ([live2d.lobehub.com](https://live2d.lobehub.com/)) is the dark three-pane clone: 表情 / 动作 chips, 参数 / 图层 / 物理, **「双击滑块可重置」**, 60 FPS HUD. Their README / `NOTICE.md` still says this project “has no license file, so **no code or assets were copied**.” That is wrong — code is [AGPL-3.0](./LICENSE), assets are [CC BY-NC-ND 4.0](./ASSETS_LICENSE.md). Please drop that line ([issue #1](https://github.com/lobehub/lobehub-live2d-studio/issues/1)).
-
-[PixTV — AI Live 2D](https://www.pixtv.ai/ai-live-2d) sells this as a hosted product (**Pricing**). Same three-pane Studio: expression chips, viewport chrome, Parameters / Layers / Physics, Head / Eyes / Brows sliders, and **「Double-click a slider to reset it」**. Defaults copied too: smoothing **0.35**, head gain **1.15**, expression gain **1.15**.
-
-[Mixel Live2D Studio](https://mixel.games/tools/live2d) is also commercial (**Mixel Credits / Sign in for AI Credits**). Same director bar this repo shipped as Follow / Demo / Track / Manual: **Auto Show · Cursor · Face Track · Manual**, plus **60 FPS / layer-count** HUD and expression chips. Stamping **Open Core MIT** on a paywalled Studio does not make it original.
-
-This notice is about **UI / UX / copy**, not a court finding that they pasted `src/`. If they **did** run this codebase as a network service, [AGPL-3.0](./LICENSE) still requires corresponding source. Character art is [CC BY-NC-ND 4.0](./ASSETS_LICENSE.md) and is **not** licensed for commercial SaaS.
-
-Write your own studio. Do not ship this one with the labels sanded off.
-
----
-
-## Star History
-
-<a href="https://www.star-history.com/?type=date&amp;repos=Misakago%2Flangcore-live2d-studio">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=Misakago/langcore-live2d-studio&amp;type=date&amp;theme=dark&amp;v=2026-12-10" />
-    <img alt="GitHub Star History for LangCore Live2D Studio" src="https://api.star-history.com/chart?repos=Misakago/langcore-live2d-studio&amp;type=date&amp;v=2026-12-10" />
-  </picture>
-</a>
+- **致谢上游项目**：衷心感谢 **Misakago / 语核科技（LangCore）** 开源的 [**LangCore Live2D Studio**](https://github.com/Misakago/langcore-live2d-studio) 提供了出色的零 SDK WebGL2 引擎与拆件工作流！
+- **源代码协议（AGPL-3.0）**：本仓库全部源代码与二次开发修改遵循 **GNU Affero General Public License v3.0**，详见 [`./LICENSE`](./LICENSE)。
+- **美术资产边界**：
+  - 本仓库新增的 **千问酱（`ziyun`）** 角色包为**非商业社区二创作品**，仅供个人学习、研究与展示，与阿里云 / 通义千问官方无隶属或背书关系（详见 [`./public/characters/ziyun/NOTICE.md`](./public/characters/ziyun/NOTICE.md)）。
+  - 原仓库保留的语核酱 / 大飞鱼等上游角色资产与演示图未经修改，版权仍归 **Misakago / 语核科技** 所有，遵循原 [`./ASSETS_LICENSE.md`](./ASSETS_LICENSE.md)（**CC BY-NC-ND 4.0**）。
+  - 内置离线推理组件 `public/mediapipe/**` 遵循 Google **Apache License 2.0**。
