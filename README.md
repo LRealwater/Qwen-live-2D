@@ -73,6 +73,29 @@ npm run build
 
 ---
 
+## 🐾 Windows 桌面宠物版
+
+项目已内置透明置顶桌面宠物外壳（[`desktop-pet/qwen_pet.py`](./desktop-pet/qwen_pet.py)），支持**无边框像素级透明悬浮**、**透明区域自动鼠标穿透**、**全屏幕眼神跟随**、**离线 30 FPS 摄像头面部跟踪**（右键「动作模式 → 📷 摄像头面部跟踪」一键开启，并支持正脸中心校准）、**左键 5 部位点击互动**、**拖拽移动 / 滚轮缩放**与**系统托盘右键菜单**（切换 8 套表情、鼠标穿透锁定、一键打开完整 Studio 等）。
+
+1. 确保已执行过 `npm run build` 生成 `dist/`，并安装 Python 依赖（如环境已有 PyQt5 可跳过）：
+   ```bash
+   pip install -r desktop-pet/requirements.txt
+   ```
+2. 双击项目根目录下的 **`启动千问酱桌宠.vbs`**（无黑框静默启动）或 **`启动千问酱桌宠.bat`** 即可把千问酱召唤到桌面右下角！
+3. 可选：运行 `powershell -ExecutionPolicy Bypass -File desktop-pet/create_shortcut.ps1` 在 Windows 桌面生成带千问酱头像图标的快捷方式。
+
+---
+
+## 🎥 视频会议与 OBS 直播使用
+
+- **OBS 透明背景源**：在 OBS 添加「浏览器」来源，填入：
+  ```text
+  http://127.0.0.1:5173/?obs=1&char=ziyun&zoom=1.25&panY=-0.18
+  ```
+- **腾讯会议 / Zoom / Teams / 飞书**：在 Studio 主界面开启本地面捕后，于 OBS 点击「启动虚拟摄像机」，再在会议软件里将摄像头切换为 **OBS Virtual Camera** 即可。
+
+---
+
 ## 📁 核心定制文件一览
 
 | 路径 | 说明 |
@@ -80,9 +103,10 @@ npm run build
 | `public/characters/ziyun/` | 千问酱 41 层真 2K / 4× HD 透明 PNG 拆件、`rig.json`、`avatar.png` 与声明文件 |
 | `src/characters/ziyun/pack.json` | 角色配置清单（物理参数、默认头倾角校准、渲染配置） |
 | `scripts/recipes/ziyun_2k_extract.py` | 真 2K + 4× HD 自动拆件、无接缝补全与 `rig.json` 导出脚本 |
-| `src/engine/webglRenderer.ts` | WebGL2 4×4 Bézier FFD 网格变形、眼睑/表情曲率、5 部位点击命中检测与反应系统 |
+| `src/engine/webglRenderer.ts` | WebGL2 4×4 Bézier FFD 网格变形、5 部位命中检测与像素级透明轮廓穿透图 |
 | `src/engine/physics.ts` | 耦合摆锤物理（分层头发、折扇、手包、耳坠、贝雷帽） |
-| `src/App.tsx` | 交互工作台 UI、表情切换、视角缩放平移与点击气泡反馈 |
+| `src/App.tsx` | 交互工作台 UI、OBS 透明模式与 `?pet=1` 桌面宠物桥接 |
+| `desktop-pet/` & `启动千问酱桌宠.vbs` | Windows 透明置顶桌面宠物外壳、托盘菜单与无黑框启动器 |
 
 ---
 

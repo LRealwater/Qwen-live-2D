@@ -47,6 +47,22 @@ npm install
 npm run dev
 ```
 
+## 🐾 Windows Desktop Pet Mode
+
+Includes a transparent, frameless, always-on-top Windows desktop pet shell ([`desktop-pet/qwen_pet.py`](./desktop-pet/qwen_pet.py)) with dynamic per-pixel Win32 click-through, global desktop gaze tracking, **offline 30 FPS webcam face tracking** (with neutral pose calibration), 5-zone click interactions, drag/scroll-resize, and a System Tray menu:
+
+```bash
+npm run build
+pip install -r desktop-pet/requirements.txt
+python desktop-pet/qwen_pet.py
+```
+
+Or double-click **`启动千问酱桌宠.vbs`** for a silent, no-console launch.
+
+## 🎥 Video Calls & OBS Streaming
+
+Add a Browser Source in OBS pointing to `http://127.0.0.1:5173/?obs=1&char=ziyun&zoom=1.25&panY=-0.18` (native alpha transparent background), then start **OBS Virtual Camera** to use Qwen-chan in Zoom, Teams, or Tencent Meeting.
+
 ## 📜 Licenses & Credits
 
 - **Upstream Engine**: Built upon [**Misakago/langcore-live2d-studio**](https://github.com/Misakago/langcore-live2d-studio) (**GNU AGPL-3.0**, see [`./LICENSE`](./LICENSE)).

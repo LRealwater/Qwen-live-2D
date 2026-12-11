@@ -20,3 +20,7 @@ scripts/process_lumi_rig.mjs
 
 # Upstream Cloudflare deploy workflow (not used in this repo)
 .github/workflows/
+
+# Local desktop pet user settings & generated icon
+desktop-pet/pet_config.json
+desktop-pet/qwen_pet.ico

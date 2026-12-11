@@ -156,6 +156,7 @@ function parseInitialQuery() {
   if (typeof window === 'undefined') {
     return {
       obsMode: false,
+      petMode: false,
       charId: DEFAULT_CHARACTER_ID,
       mode: 'cursor' as TrackingMode,
       source: null as TrackingSource | null,
@@ -166,6 +167,7 @@ function parseInitialQuery() {
   }
   const sp = new URLSearchParams(window.location.search);
   const obsMode = sp.get('obs') === '1' || sp.get('obs') === 'true';
+  const petMode = sp.get('pet') === '1' || sp.get('pet') === 'true';
   const matchedPack = findCharacterPack(sp.get('char') ?? undefined);
   const charId = matchedPack ? matchedPack.id : DEFAULT_CHARACTER_ID;
   const modeRaw = sp.get('mode');
@@ -183,6 +185,7 @@ function parseInitialQuery() {
   const py = parseFloat(sp.get('panY') ?? '');
   return {
     obsMode,
+    petMode,
     charId,
     mode,
     source,
@@ -197,6 +200,8 @@ export function App() {
   const extras = useStudioExtras(locale);
   const initialQueryRef = useLazyRef(parseInitialQuery);
   const isObsMode = initialQueryRef.current.obsMode;
+  const isPetMode = initialQueryRef.current.petMode;
+  const isFrameless = isObsMode || isPetMode;
 
   // Session state machine: targetCharacterId is the requested pack; shownCharacterId tracks loaded rig
   const [targetCharacterId, setTargetCharacterId] = useState<CharacterId>(
@@ -219,6 +224,7 @@ export function App() {
   const [trackingSource, setTrackingSource] = useState<TrackingSource>(() => {
     if (initialQueryRef.current.source) return initialQueryRef.current.source;
     if (initialQueryRef.current.obsMode) return 'iphone';
+    if (initialQueryRef.current.petMode) return 'webcam';
     try {
       const saved = window.localStorage.getItem(TRACKING_SOURCE_STORAGE_KEY);
       if (saved === 'webcam' || saved === 'iphone') return saved;
@@ -244,10 +250,15 @@ export function App() {
     showMeshWireframe: false,
     showPivots: false,
     showBounds: false,
-    backgroundStyle: initialQueryRef.current.obsMode ? 'transparent' : 'studio',
-    zoom: initialQueryRef.current.zoom ?? (getIsMobileViewport() ? 1.18 : 0.88),
+    backgroundStyle:
+      initialQueryRef.current.obsMode || initialQueryRef.current.petMode ? 'transparent' : 'studio',
+    zoom:
+      initialQueryRef.current.zoom ??
+      (initialQueryRef.current.petMode ? 0.94 : getIsMobileViewport() ? 1.18 : 0.88),
     panX: initialQueryRef.current.panX ?? 0,
-    panY: initialQueryRef.current.panY ?? (getIsMobileViewport() ? -0.02 : -0.06),
+    panY:
+      initialQueryRef.current.panY ??
+      (initialQueryRef.current.petMode ? -0.02 : getIsMobileViewport() ? -0.02 : -0.06),
   }));
 
   const [physicsConfig, setPhysicsConfig] = useState<PhysicsConfig>(() => ({
@@ -468,14 +479,14 @@ export function App() {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
-  // Pure native Alpha transparent background when opened inside OBS Browser Source (?obs=1)
+  // Pure native Alpha transparent background when opened in OBS (?obs=1) or Desktop Pet (?pet=1) mode
   useEffect(() => {
-    if (!isObsMode) return;
+    if (!isFrameless) return;
     document.documentElement.style.background = 'transparent';
     document.body.style.background = 'transparent';
     const root = document.getElementById('root');
     if (root) root.style.background = 'transparent';
-  }, [isObsMode]);
+  }, [isFrameless]);
 
   // Initialize persistent WebGL2 renderer once (with context-loss recovery)
   useEffect(() => {
@@ -966,11 +977,35 @@ export function App() {
     setCameraStarting(false);
   }, [trackerRef]);
 
+  const showPetBubble = useCallback(
+    (text: string, durationMs = 2200) => {
+      if (!isPetMode) return;
+      const id = ++toastIdRef.current;
+      const x = window.innerWidth * 0.5;
+      const y = Math.max(76, window.innerHeight * 0.16);
+      setInteractionBubble({ id, x, y, text });
+      window.clearTimeout(bubbleTimerRef.current);
+      bubbleTimerRef.current = window.setTimeout(() => {
+        setInteractionBubble((cur) => (cur?.id === id ? null : cur));
+      }, durationMs);
+    },
+    [isPetMode]
+  );
+
   const showCameraError = useCallback((err: unknown) => {
     const error = err instanceof Error ? err.message : t.toastCameraFailed;
     setTelemetry({ ...IDLE_TELEMETRY, error });
     showToast(t.toastCameraFailed);
-  }, [showToast, t.toastCameraFailed]);
+    if (isPetMode) {
+      setTrackingMode('cursor');
+      showPetBubble(
+        locale === 'zh-CN' || locale === 'zh-TW'
+          ? '摄像头启动失败，已切回鼠标跟随 📷'
+          : 'Camera unavailable, back to cursor mode 📷',
+        3200
+      );
+    }
+  }, [isPetMode, locale, showPetBubble, showToast, t.toastCameraFailed]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -991,12 +1026,24 @@ export function App() {
     cameraStartRef.current = start;
     setCameraStarting(true);
     setTelemetry((prev) => ({ ...prev, error: undefined }));
+    if (isPetMode) {
+      showPetBubble(
+        locale === 'zh-CN' || locale === 'zh-TW' ? '正在启动面部跟踪… 📷' : 'Starting face tracking… 📷',
+        2600
+      );
+    }
     try {
       await start;
       if (cameraStartRef.current !== start || !tracker.isRunning()) return;
       setTrackingMode('webcam');
       setTelemetry((prev) => ({ ...prev, active: true, error: undefined }));
       showToast(t.toastTrackingOn);
+      if (isPetMode) {
+        showPetBubble(
+          locale === 'zh-CN' || locale === 'zh-TW' ? '摄像头面部跟踪已开启 ✨' : 'Face tracking active ✨',
+          2200
+        );
+      }
     } catch (err) {
       if (cameraStartRef.current === start) showCameraError(err);
     } finally {
@@ -1005,7 +1052,7 @@ export function App() {
         setCameraStarting(false);
       }
     }
-  }, [showCameraError, showToast, t.cameraUnsupported, t.toastTrackingOn, trackerRef]);
+  }, [isPetMode, locale, showCameraError, showPetBubble, showToast, t.cameraUnsupported, t.toastTrackingOn, trackerRef]);
 
   const stopWebcam = useCallback((nextMode: TrackingMode = 'cursor') => {
     clearCamera();
@@ -1369,8 +1416,8 @@ export function App() {
     }
   }, [showToast, t.toastObsUrlCopied, targetCharacterId]);
 
-  // Probe & subscribe to the local Vite iPhone UDP -> SSE bridge (gracefully skipped on static hosts)
-  const shouldProbeBridge = isObsMode || trackingSource === 'iphone' || isLocalBridgeHost();
+  // Probe & subscribe to the local Vite iPhone UDP -> SSE bridge (gracefully skipped on static hosts & pet mode)
+  const shouldProbeBridge = !isPetMode && (isObsMode || trackingSource === 'iphone' || isLocalBridgeHost());
   useEffect(() => {
     if (!shouldProbeBridge) return;
     let cancelled = false;
@@ -1505,7 +1552,7 @@ export function App() {
 
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage) return;
+    if (!stage || isPetMode) return;
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
@@ -1517,18 +1564,16 @@ export function App() {
     };
     stage.addEventListener('wheel', onWheel, { passive: false });
     return () => stage.removeEventListener('wheel', onWheel);
-  }, []);
+  }, [isPetMode]);
 
-  const triggerHitInteraction = useCallback(
-    (clientX: number, clientY: number) => {
+  const triggerZoneInteraction = useCallback(
+    (zone: HitZone, side: number, bubbleX: number, bubbleY: number) => {
       if (isObsMode) return;
-      const hit = rendererRef.current?.hitTestClientPoint(clientX, clientY, renderOptionsRef.current);
-      if (!hit) return;
       interactionRef.current = {
-        zone: hit.zone,
+        zone,
         startedAt: performance.now(),
-        duration: hit.zone === 'fan' || hit.zone === 'handbag' ? 2.15 : 1.95,
-        side: hit.side,
+        duration: zone === 'fan' || zone === 'handbag' ? 2.15 : 1.95,
+        side,
       };
       const isZh = locale === 'zh-CN' || locale === 'zh-TW';
       const labels: Record<HitZone, string> = isZh
@@ -1547,7 +1592,7 @@ export function App() {
             emblem: 'Spark of inspiration ✦',
           };
       const id = ++toastIdRef.current;
-      setInteractionBubble({ id, x: clientX, y: clientY, text: labels[hit.zone] });
+      setInteractionBubble({ id, x: bubbleX, y: bubbleY, text: labels[zone] });
       window.clearTimeout(bubbleTimerRef.current);
       bubbleTimerRef.current = window.setTimeout(() => {
         setInteractionBubble((cur) => (cur?.id === id ? null : cur));
@@ -1555,6 +1600,149 @@ export function App() {
     },
     [isObsMode, locale]
   );
+
+  const triggerHitInteraction = useCallback(
+    (clientX: number, clientY: number) => {
+      if (isObsMode) return;
+      const hit = rendererRef.current?.hitTestClientPoint(clientX, clientY, renderOptionsRef.current);
+      if (!hit) return;
+      triggerZoneInteraction(hit.zone, hit.side, clientX, clientY);
+    },
+    [isObsMode, triggerZoneInteraction]
+  );
+
+  // Desktop Pet Bridge (`window.__live2dPet`) for transparent always-on-top native shell
+  useEffect(() => {
+    if (!isPetMode) return;
+    const api = {
+      setGlobalCursor: (nx: number, ny: number) => {
+        cursorTargetRef.current = {
+          x: Math.max(-1, Math.min(1, nx)),
+          y: Math.max(-1, Math.min(1, ny)),
+        };
+      },
+      setExpression: (id: string) => {
+        handleSelectExpression(id);
+      },
+      setCharacter: (id: string) => {
+        const pack = findCharacterPack(id);
+        if (pack) handleSelectCharacter(pack.id);
+      },
+      setFollowMode: (mode: TrackingMode) => {
+        if (mode === 'webcam') {
+          trackingSourceRef.current = 'webcam';
+          setTrackingSource('webcam');
+        } else {
+          mockTrackingRef.current = null;
+        }
+        handleChangeMode(mode);
+      },
+      startWebcam: () => {
+        trackingSourceRef.current = 'webcam';
+        setTrackingSource('webcam');
+        mockTrackingRef.current = null;
+        setTrackingMode('webcam');
+        void startWebcam();
+      },
+      stopWebcam: (nextMode: TrackingMode = 'cursor') => {
+        mockTrackingRef.current = null;
+        stopWebcam(nextMode);
+      },
+      calibrateFace: () => {
+        handleCalibrate();
+        showPetBubble(
+          locale === 'zh-CN' || locale === 'zh-TW' ? '面捕正脸中心已校准 🎯' : 'Face center calibrated 🎯',
+          2000
+        );
+      },
+      showBubble: (text: string, durationMs = 2400) => {
+        showPetBubble(text, durationMs);
+      },
+      setExternalFaceFrame: (
+        payload: {
+          enabled: boolean;
+          params?: Partial<ParamValues>;
+          faceDetected?: boolean;
+          fps?: number;
+        } | null
+      ) => {
+        if (!payload || !payload.enabled) {
+          mockTrackingRef.current = null;
+          setTelemetry((prev) => ({ ...prev, active: false, faceDetected: false, fps: 0 }));
+          return;
+        }
+        const detected = payload.faceDetected ?? true;
+        mockTrackingRef.current = {
+          enabled: true,
+          params: payload.params ?? {},
+          telemetry: {
+            active: true,
+            fps: payload.fps ?? 30,
+            faceDetected: detected,
+            confidence: detected ? 0.96 : 0,
+            headYaw: payload.params?.ParamAngleX ?? 0,
+            headPitch: payload.params?.ParamAngleY ?? 0,
+            headRoll: payload.params?.ParamAngleZ ?? 0,
+            jawOpen: payload.params?.ParamMouthOpenY ?? 0,
+            eyeBlinkL: 1 - (payload.params?.ParamEyeLOpen ?? 1),
+            eyeBlinkR: 1 - (payload.params?.ParamEyeROpen ?? 1),
+          },
+          landmarks: [],
+        };
+        setTrackingMode('webcam');
+      },
+      triggerInteraction: (zone: HitZone) => {
+        const cx = window.innerWidth * 0.5;
+        const cy = Math.max(84, window.innerHeight * 0.24);
+        triggerZoneInteraction(zone, zone === 'fan' ? -1 : 1, cx, cy);
+      },
+      triggerClickAt: (clientX: number, clientY: number) => {
+        triggerHitInteraction(clientX, clientY);
+      },
+      hitTestCharacter: (clientX: number, clientY: number): boolean => {
+        return (
+          rendererRef.current?.isPointOnCharacter(clientX, clientY, renderOptionsRef.current) ??
+          false
+        );
+      },
+      getState: () => ({
+        ready: shownCharacterId !== null,
+        characterId: targetCharacterId,
+        expressionId: activeExpressionId,
+        trackingMode,
+        cameraStarting,
+        webcamRunning: trackerRef.current.isRunning() || Boolean(mockTrackingRef.current?.enabled),
+        faceDetected: telemetry.faceDetected,
+        trackingFps: telemetry.fps,
+        trackingError: telemetry.error ?? null,
+      }),
+    };
+    (window as unknown as { __live2dPet?: typeof api }).__live2dPet = api;
+    return () => {
+      delete (window as unknown as { __live2dPet?: typeof api }).__live2dPet;
+    };
+  }, [
+    activeExpressionId,
+    cameraStarting,
+    handleCalibrate,
+    handleChangeMode,
+    handleSelectCharacter,
+    handleSelectExpression,
+    isPetMode,
+    locale,
+    showPetBubble,
+    shownCharacterId,
+    startWebcam,
+    stopWebcam,
+    targetCharacterId,
+    telemetry.error,
+    telemetry.faceDetected,
+    telemetry.fps,
+    trackerRef,
+    trackingMode,
+    triggerHitInteraction,
+    triggerZoneInteraction,
+  ]);
 
   // Desktop drag pan (guarded strictly to canvas clicks so HUD buttons inside <main> never start drags)
   const handleStageMouseDown = (e: React.MouseEvent) => {
@@ -1569,7 +1757,7 @@ export function App() {
   };
 
   const handleStageMouseMove = (e: React.MouseEvent) => {
-    if (!isDraggingRef.current) return;
+    if (!isDraggingRef.current || isPetMode) return;
     const dx = ((e.clientX - dragStartRef.current.x) / window.innerWidth) * 2;
     const dy = -((e.clientY - dragStartRef.current.y) / window.innerHeight) * 2;
     setRenderOptions((prev) => ({
@@ -1594,7 +1782,7 @@ export function App() {
   };
 
   const handleStageDoubleClick = (e: React.MouseEvent) => {
-    if (e.target !== canvasRef.current) return;
+    if (isPetMode || e.target !== canvasRef.current) return;
     interactionRef.current = null;
     setInteractionBubble(null);
     handleResetView();
@@ -1684,7 +1872,7 @@ export function App() {
     }
   };
 
-  const stageBgClass = isObsMode
+  const stageBgClass = isFrameless
     ? ''
     : renderOptions.backgroundStyle === 'transparent'
       ? 'checker-backdrop'
@@ -1692,7 +1880,7 @@ export function App() {
         ? 'studio-stage-grid'
         : '';
 
-  const stageBgStyle: React.CSSProperties = isObsMode
+  const stageBgStyle: React.CSSProperties = isFrameless
     ? { background: 'transparent' }
     : renderOptions.backgroundStyle === 'dark'
       ? { background: 'radial-gradient(circle at 50% 40%, #17223a 0%, #090d16 100%)' }
@@ -1700,20 +1888,20 @@ export function App() {
         ? { background: '#00b140' }
         : {};
 
-  // Auto-start webcam face tracking in OBS mode only when explicitly requested via ?obs=1&mode=webcam&source=webcam
+  // Auto-start webcam face tracking in OBS/Pet mode when explicitly requested via ?mode=webcam
   useEffect(() => {
     if (
-      isObsMode &&
+      (isObsMode || isPetMode) &&
       initialQueryRef.current.mode === 'webcam' &&
-      initialQueryRef.current.source === 'webcam'
+      (isPetMode || initialQueryRef.current.source === 'webcam')
     ) {
       void startWebcam();
     }
-  }, [initialQueryRef, isObsMode, startWebcam]);
+  }, [initialQueryRef, isObsMode, isPetMode, startWebcam]);
 
   // Global keyboard-first studio shortcuts
   useEffect(() => {
-    if (isObsMode) return;
+    if (isFrameless) return;
     const onKey = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === 'k') {
@@ -1790,26 +1978,43 @@ export function App() {
     handleSelectExpression,
     handleToggleTheme,
     handleUndo,
-    isObsMode,
+    isFrameless,
     shortcutsOpen,
     targetCharacterId,
   ]);
 
   return (
-    <div className="relative w-screen h-[100dvh] overflow-hidden select-none">
-      {/* Hidden video element for headless OBS webcam mode */}
-      {isObsMode && (
+    <div
+      className="relative w-full h-full overflow-hidden select-none"
+      style={{
+        position: 'relative',
+        width: '100vw',
+        height: '100vh',
+        overflow: 'hidden',
+        userSelect: 'none',
+        background: isFrameless ? 'transparent' : undefined,
+      }}
+    >
+      {/* Hidden video element for headless OBS & Desktop Pet webcam mode */}
+      {isFrameless && (
         <video
           ref={videoRef}
           playsInline
           autoPlay
           muted
           className="fixed w-px h-px opacity-0 pointer-events-none"
+          style={{
+            position: 'fixed',
+            width: '1px',
+            height: '1px',
+            opacity: 0,
+            pointerEvents: 'none',
+          }}
         />
       )}
 
       {/* Desktop Chrome (>= 1024px) */}
-      {!isObsMode && !isMobile && (
+      {!isFrameless && !isMobile && (
         <>
           <TopToolbar
             activeCharacterId={targetCharacterId}
@@ -1883,7 +2088,7 @@ export function App() {
       )}
 
       {/* Mobile & Compact Tablet Chrome (< 1024px) */}
-      {!isObsMode && isMobile && (
+      {!isFrameless && isMobile && (
         <MobileStudioChrome
           activeCharacterId={targetCharacterId}
           onSelectCharacter={handleSelectCharacter}
@@ -1932,8 +2137,14 @@ export function App() {
       {/* Full-Bleed Live2D WebGL2 Stage (Mouse + Multi-Touch Pinch/Pan/Follow) */}
       <main
         ref={stageRef}
-        className={`relative w-full h-full flex items-center justify-center touch-none cursor-grab active:cursor-grabbing ${stageBgClass}`}
-        style={stageBgStyle}
+        className={`relative w-full h-full flex items-center justify-center touch-none ${isPetMode ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'} ${stageBgClass}`}
+        style={{
+          position: 'relative',
+          width: '100%',
+          height: '100%',
+          overflow: 'hidden',
+          ...stageBgStyle,
+        }}
         onMouseDown={handleStageMouseDown}
         onMouseMove={handleStageMouseMove}
         onMouseUp={handleStageMouseUp}
@@ -1948,6 +2159,11 @@ export function App() {
           ref={canvasRef}
           className="w-full h-full block relative z-10 stage-canvas-transition"
           style={{
+            display: 'block',
+            position: 'relative',
+            width: '100%',
+            height: '100%',
+            zIndex: 10,
             opacity: isSwitchingCharacter ? 0.65 : 1,
             transform: isSwitchingCharacter ? 'scale(0.985)' : 'scale(1)',
           }}
@@ -1958,11 +2174,20 @@ export function App() {
             key={interactionBubble.id}
             className="fixed z-30 pointer-events-none px-3.5 py-1.5 rounded-full text-[12px] font-medium shadow-lg backdrop-blur-md border transition-all duration-300"
             style={{
+              position: 'fixed',
+              zIndex: 30,
+              pointerEvents: 'none',
+              padding: '6px 14px',
+              borderRadius: '9999px',
+              fontSize: '12px',
+              fontWeight: 600,
+              whiteSpace: 'nowrap',
+              boxShadow: '0 8px 24px rgba(47, 38, 102, 0.16)',
               left: Math.max(88, Math.min(window.innerWidth - 88, interactionBubble.x)),
-              top: Math.max(64, interactionBubble.y - 34),
+              top: Math.max(48, interactionBubble.y - 28),
               transform: 'translate(-50%, -100%)',
-              background: 'rgba(255, 255, 255, 0.88)',
-              borderColor: 'rgba(124, 108, 230, 0.32)',
+              background: 'rgba(255, 255, 255, 0.92)',
+              border: '1px solid rgba(124, 108, 230, 0.36)',
               color: '#2F2666',
             }}
           >
@@ -1992,7 +2217,7 @@ export function App() {
         )}
 
         {/* Desktop Floating Bottom Stage HUD Pill */}
-        {!isObsMode && !isMobile && (
+        {!isFrameless && !isMobile && (
           <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 h-10 px-2 rounded-full hig-material flex items-center gap-1">
             <button
               type="button"
@@ -2069,7 +2294,7 @@ export function App() {
       </main>
 
       {/* Command Palette (⌘K / Ctrl+K) */}
-      {!isObsMode && (
+      {!isFrameless && (
         <CommandPalette
           open={commandPaletteOpen}
           onClose={handleCloseCommandPalette}
@@ -2108,10 +2333,10 @@ export function App() {
       )}
 
       {/* Keyboard Shortcuts Reference Modal (?) */}
-      {!isObsMode && <ShortcutHelpModal open={shortcutsOpen} onClose={handleCloseShortcuts} />}
+      {!isFrameless && <ShortcutHelpModal open={shortcutsOpen} onClose={handleCloseShortcuts} />}
 
       {/* Adaptive Toast Notification with optional Undo button */}
-      {toast && (
+      {!isPetMode && toast && (
         <div
           className="fixed left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full hig-material-elevated flex items-center gap-2 text-[12px] font-medium whitespace-nowrap"
           style={{

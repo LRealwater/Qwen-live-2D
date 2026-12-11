@@ -174,6 +174,9 @@ interface CachedRigEntry {
   lashThroughParts: LoadedPart[];
   browParts: LoadedPart[];
   anchors: UnifiedRigAnchors;
+  hitAlphaMap: Uint8Array | null;
+  hitAlphaW: number;
+  hitAlphaH: number;
 }
 
 const MAX_RIG_CACHE = 2;
@@ -684,6 +687,9 @@ export class Live2DWebGLRenderer {
   private lashThroughParts: LoadedPart[] = [];
   private browParts: LoadedPart[] = [];
   private anchors: UnifiedRigAnchors | null = null;
+  private hitAlphaMap: Uint8Array | null = null;
+  private hitAlphaW = 0;
+  private hitAlphaH = 0;
   private rigCache: CachedRigEntry[] = [];
   private disposed = false;
   private contextLost = false;
@@ -928,6 +934,9 @@ export class Live2DWebGLRenderer {
     this.lashThroughParts = entry.lashThroughParts;
     this.browParts = entry.browParts;
     this.anchors = entry.anchors;
+    this.hitAlphaMap = entry.hitAlphaMap;
+    this.hitAlphaW = entry.hitAlphaW;
+    this.hitAlphaH = entry.hitAlphaH;
     this.hasVisibleAnimatedProp = entry.parts.some(
       (p) => p.meta.visible && (p.role === PartRole.PROP_FLOAT || p.role === PartRole.PROP_HAND)
     );
@@ -1147,6 +1156,39 @@ export class Live2DWebGLRenderer {
     const browParts = newParts.filter((p) => p.role === PartRole.BROW);
     const anchors = computeUnifiedAnchors(manifest, newParts, newPartMap);
 
+    // Build a lightweight 128px-wide offscreen alpha silhouette map ONCE per rig load
+    // for zero-GPU-stall per-pixel desktop-pet click-through hit-testing
+    const hitAlphaW = 128;
+    const hitAlphaH = Math.max(
+      64,
+      Math.round((manifest.canvasHeight / Math.max(1, manifest.canvasWidth)) * hitAlphaW)
+    );
+    let hitAlphaMap: Uint8Array | null = null;
+    try {
+      const hitCanvas = document.createElement('canvas');
+      hitCanvas.width = hitAlphaW;
+      hitCanvas.height = hitAlphaH;
+      const hctx = hitCanvas.getContext('2d', { willReadFrequently: true });
+      if (hctx) {
+        const sx = hitAlphaW / Math.max(1, manifest.canvasWidth);
+        const sy = hitAlphaH / Math.max(1, manifest.canvasHeight);
+        for (let i = 0; i < sorted.length; i++) {
+          const meta = sorted[i];
+          if (!meta.visible) continue;
+          const b = meta.bounds;
+          hctx.drawImage(images[i], b.x * sx, b.y * sy, b.w * sx, b.h * sy);
+        }
+        const rgba = hctx.getImageData(0, 0, hitAlphaW, hitAlphaH).data;
+        const alphaOnly = new Uint8Array(hitAlphaW * hitAlphaH);
+        for (let p = 0, q = 3; p < alphaOnly.length; p++, q += 4) {
+          alphaOnly[p] = rgba[q];
+        }
+        hitAlphaMap = alphaOnly;
+      }
+    } catch {
+      hitAlphaMap = null;
+    }
+
     const newEntry: CachedRigEntry = {
       key: cacheKey,
       manifest,
@@ -1158,6 +1200,9 @@ export class Live2DWebGLRenderer {
       lashThroughParts,
       browParts,
       anchors,
+      hitAlphaMap,
+      hitAlphaW,
+      hitAlphaH,
     };
 
     this.rigCache.unshift(newEntry);
@@ -2730,6 +2775,55 @@ export class Live2DWebGLRenderer {
     }
 
     return null;
+  }
+
+  public isPointOnCharacter(
+    clientX: number,
+    clientY: number,
+    options: RenderOptions
+  ): boolean {
+    const manifest = this.manifest;
+    if (!manifest) return false;
+    const rect = this.canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return false;
+
+    const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const ndcY = 1 - ((clientY - rect.top) / rect.height) * 2;
+    const modelAspect = manifest.canvasWidth / manifest.canvasHeight;
+    const viewAspect = rect.width / rect.height;
+    let scaleX = 1;
+    let scaleY = 1;
+    if (viewAspect > modelAspect) scaleX = modelAspect / viewAspect;
+    else scaleY = viewAspect / modelAspect;
+
+    const zoom = Math.max(0.1, options.zoom);
+    const normX = (ndcX - options.panX) / (scaleX * zoom);
+    const normY = (ndcY - options.panY) / (scaleY * zoom);
+    const rigX = ((normX + 1) * 0.5) * manifest.canvasWidth;
+    const rigY = ((1 - normY) * 0.5) * manifest.canvasHeight;
+
+    if (rigX < -16 || rigX > manifest.canvasWidth + 16 || rigY < -16 || rigY > manifest.canvasHeight + 16) {
+      return false;
+    }
+
+    if (this.hitAlphaMap && this.hitAlphaW > 0 && this.hitAlphaH > 0) {
+      const mx = Math.round((rigX / manifest.canvasWidth) * (this.hitAlphaW - 1));
+      const my = Math.round((rigY / manifest.canvasHeight) * (this.hitAlphaH - 1));
+      // 3x3 neighborhood (~14px radius in rig space) keeps swaying hair & edges effortless to grab
+      for (let dy = -1; dy <= 1; dy++) {
+        const ny = my + dy;
+        if (ny < 0 || ny >= this.hitAlphaH) continue;
+        const rowOff = ny * this.hitAlphaW;
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = mx + dx;
+          if (nx < 0 || nx >= this.hitAlphaW) continue;
+          if (this.hitAlphaMap[rowOff + nx] > 18) return true;
+        }
+      }
+      return false;
+    }
+
+    return this.hitTestClientPoint(clientX, clientY, options) !== null;
   }
 
   public captureSnapshot(): string {
