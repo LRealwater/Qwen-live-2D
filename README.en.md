@@ -16,7 +16,7 @@
 </p>
 
 <p>
-  <img src="./docs/qwen-preview-v37.png" alt="Qwen-live-2D Studio Preview" width="96%" />
+  <img src="./docs/qwen-preview-v37-open.png" alt="Qwen-live-2D Studio Preview" width="96%" />
 </p>
 
 </div>
