@@ -46,14 +46,39 @@ from PyQt5.QtWidgets import (
     QActionGroup,
     QApplication,
     QMenu,
+    QMessageBox,
     QSystemTrayIcon,
     QVBoxLayout,
     QWidget,
 )
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-DIST_DIR = REPO_ROOT / "dist"
-CONFIG_PATH = Path(__file__).resolve().parent / "pet_config.json"
+
+def _resolve_runtime_paths() -> tuple[Path, Path, Path]:
+    if getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        bundle_dir = Path(getattr(sys, "_MEIPASS", exe_dir))
+        dist_dir = (
+            bundle_dir / "dist"
+            if (bundle_dir / "dist" / "index.html").exists()
+            else exe_dir / "dist"
+        )
+        cfg_path = exe_dir / "pet_config.json"
+        # Fallback to %APPDATA% if extracted into a read-only folder (e.g. Program Files)
+        try:
+            probe = exe_dir / ".qwen_pet_write_probe"
+            probe.write_text("", encoding="utf-8")
+            probe.unlink(missing_ok=True)
+        except Exception:
+            appdata = Path(os.environ.get("APPDATA", str(Path.home()))) / "QwenLive2DPet"
+            appdata.mkdir(parents=True, exist_ok=True)
+            cfg_path = appdata / "pet_config.json"
+        return exe_dir, dist_dir, cfg_path
+
+    repo_root = Path(__file__).resolve().parent.parent
+    return repo_root, repo_root / "dist", Path(__file__).resolve().parent / "pet_config.json"
+
+
+REPO_ROOT, DIST_DIR, CONFIG_PATH = _resolve_runtime_paths()
 
 EXPRESSIONS = [
     ("default", "默认微笑"),
@@ -767,7 +792,10 @@ def main() -> int:
         base_url = args.url
     else:
         if not (DIST_DIR / "index.html").exists():
-            print(f"[Error] dist/index.html not found at {DIST_DIR}. Please run `npm run build` first.")
+            msg = f"未找到前端资源目录：{DIST_DIR}\\index.html\n如从源码运行，请先执行 npm run build。"
+            print(f"[Error] {msg}")
+            if getattr(sys, "frozen", False):
+                QMessageBox.critical(None, "千问酱桌宠 - 启动失败", msg)
             return 1
         httpd, port = start_local_server(DIST_DIR)
         base_url = f"http://127.0.0.1:{port}"

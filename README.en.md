@@ -51,13 +51,16 @@ npm run dev
 
 Includes a transparent, frameless, always-on-top Windows desktop pet shell ([`desktop-pet/qwen_pet.py`](./desktop-pet/qwen_pet.py)) with dynamic per-pixel Win32 click-through, global desktop gaze tracking, **offline 30 FPS webcam face tracking** (with neutral pose calibration), 5-zone click interactions, drag/scroll-resize, and a System Tray menu:
 
-```bash
-npm run build
-pip install -r desktop-pet/requirements.txt
-python desktop-pet/qwen_pet.py
-```
-
-Or double-click **`启动千问酱桌宠.vbs`** for a silent, no-console launch.
+- **Portable No-Install Build (Windows 10/11)**: Download **`Qwen-live-2D-DesktopPet-Win64.zip`** from **[GitHub Releases](https://github.com/LRealwater/Qwen-live-2D/releases)**, extract all files, and double-click **`QwenPet.exe`** (no Python or Node.js required).
+- **Run from Source / Build Your Own `.exe`**:
+  ```bash
+  npm run build
+  pip install -r desktop-pet/requirements.txt
+  python desktop-pet/qwen_pet.py
+  # Or build the standalone portable zip:
+  powershell -ExecutionPolicy Bypass -File desktop-pet/build_pet_exe.ps1
+  ```
+  Or double-click **`启动千问酱桌宠.vbs`** for a silent, no-console launch.
 
 ## 🎥 Video Calls & OBS Streaming
 

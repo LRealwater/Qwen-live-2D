@@ -77,12 +77,23 @@ npm run build
 
 项目已内置透明置顶桌面宠物外壳（[`desktop-pet/qwen_pet.py`](./desktop-pet/qwen_pet.py)），支持**无边框像素级透明悬浮**、**透明区域自动鼠标穿透**、**全屏幕眼神跟随**、**离线 30 FPS 摄像头面部跟踪**（右键「动作模式 → 📷 摄像头面部跟踪」一键开启，并支持正脸中心校准）、**左键 5 部位点击互动**、**拖拽移动 / 滚轮缩放**与**系统托盘右键菜单**（切换 8 套表情、鼠标穿透锁定、一键打开完整 Studio 等）。
 
-1. 确保已执行过 `npm run build` 生成 `dist/`，并安装 Python 依赖（如环境已有 PyQt5 可跳过）：
+### 方式 A：绿色免安装版（推荐普通用户，零环境依赖）
+1. 前往本仓库右侧 **[Releases](https://github.com/LRealwater/Qwen-live-2D/releases)** 下载最新版 **`Qwen-live-2D-DesktopPet-Win64.zip`**。
+2. **完整解压**压缩包（请勿直接在压缩软件里双击运行）。
+3. 双击解压目录里的 **`QwenPet.exe`** 即可把千问酱召唤到桌面右下角！无需安装 Python 或 Node.js。
+
+### 方式 B：从源码运行 / 自行打包 `.exe`
+1. 确保已执行过 `npm run build` 生成 `dist/`，并安装 Python 依赖（推荐 Python 3.9–3.12）：
    ```bash
    pip install -r desktop-pet/requirements.txt
    ```
-2. 双击项目根目录下的 **`启动千问酱桌宠.vbs`**（无黑框静默启动）或 **`启动千问酱桌宠.bat`** 即可把千问酱召唤到桌面右下角！
-3. 可选：运行 `powershell -ExecutionPolicy Bypass -File desktop-pet/create_shortcut.ps1` 在 Windows 桌面生成带千问酱头像图标的快捷方式。
+2. 双击项目根目录下的 **`启动千问酱桌宠.vbs`**（无黑框静默启动）或 **`启动千问酱桌宠.bat`**。
+3. 可选桌面快捷方式：`powershell -ExecutionPolicy Bypass -File desktop-pet/create_shortcut.ps1`
+4. 自行打包绿色免安装 `.zip`（需 `pip install pyinstaller`）：
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File desktop-pet/build_pet_exe.ps1
+   ```
+   产物会输出到 `release/Qwen-live-2D-DesktopPet-Win64.zip`。
 
 ---
 
