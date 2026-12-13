@@ -284,6 +284,8 @@ export function App() {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [historyMeta, setHistoryMeta] = useState({ canUndo: false, canRedo: false });
   const [telemetry, setTelemetry] = useState<TrackingTelemetry>(IDLE_TELEMETRY);
+  const telemetryRef = useRef<TrackingTelemetry>(IDLE_TELEMETRY);
+  const renderFpsRef = useRef<number>(60);
 
   const stageRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -723,7 +725,9 @@ export function App() {
 
       fpsFrames++;
       if (now - fpsTimer >= 600) {
-        const fpsVal = String(Math.round((fpsFrames * 1000) / (now - fpsTimer)));
+        const fpsNum = Math.round((fpsFrames * 1000) / (now - fpsTimer));
+        renderFpsRef.current = fpsNum;
+        const fpsVal = String(fpsNum);
         if (desktopFpsSpanRef.current) desktopFpsSpanRef.current.textContent = fpsVal;
         if (mobileFpsSpanRef.current) mobileFpsSpanRef.current.textContent = fpsVal;
         fpsFrames = 0;
@@ -952,24 +956,30 @@ export function App() {
 
       rendererRef.current?.render(finalParams, effectiveOpts);
 
-      uiSyncAccum += dt;
-      const detectedChanged =
-        latestTelemetry !== null && latestTelemetry.faceDetected !== lastDetectedState;
-      if (uiSyncAccum >= 0.066 || detectedChanged) {
-        if (uiSyncAccum >= 0.066) {
-          uiSyncAccum = 0;
-          setUiParams({ ...finalParams });
-        }
-        if (latestTelemetry) {
-          lastDetectedState = latestTelemetry.faceDetected;
-          setTelemetry(latestTelemetry);
+      if (latestTelemetry) {
+        telemetryRef.current = latestTelemetry;
+      }
+
+      if (!isFrameless) {
+        uiSyncAccum += dt;
+        const detectedChanged =
+          latestTelemetry !== null && latestTelemetry.faceDetected !== lastDetectedState;
+        if (uiSyncAccum >= 0.066 || detectedChanged) {
+          if (uiSyncAccum >= 0.066) {
+            uiSyncAccum = 0;
+            setUiParams({ ...finalParams });
+          }
+          if (latestTelemetry) {
+            lastDetectedState = latestTelemetry.faceDetected;
+            setTelemetry(latestTelemetry);
+          }
         }
       }
     };
 
     rafId = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafId);
-  }, [audioRef, drawLandmarksOverlay, iphoneTrackerRef, isObsMode, liveParamsRef, manualParamsRef, physicsRef, trackerRef, workingParamsRef]);
+  }, [audioRef, drawLandmarksOverlay, iphoneTrackerRef, isFrameless, isObsMode, liveParamsRef, manualParamsRef, physicsRef, trackerRef, workingParamsRef]);
 
   const clearCamera = useCallback(() => {
     cameraStartRef.current = null;
@@ -994,7 +1004,9 @@ export function App() {
 
   const showCameraError = useCallback((err: unknown) => {
     const error = err instanceof Error ? err.message : t.toastCameraFailed;
-    setTelemetry({ ...IDLE_TELEMETRY, error });
+    const nextTel = { ...IDLE_TELEMETRY, error };
+    telemetryRef.current = nextTel;
+    setTelemetry(nextTel);
     showToast(t.toastCameraFailed);
     if (isPetMode) {
       setTrackingMode('cursor');
@@ -1056,6 +1068,7 @@ export function App() {
 
   const stopWebcam = useCallback((nextMode: TrackingMode = 'cursor') => {
     clearCamera();
+    telemetryRef.current = IDLE_TELEMETRY;
     setTelemetry(IDLE_TELEMETRY);
     setTrackingMode(nextMode);
     showToast(t.toastTrackingOff);
@@ -1705,17 +1718,22 @@ export function App() {
           false
         );
       },
-      getState: () => ({
-        ready: shownCharacterId !== null,
-        characterId: targetCharacterId,
-        expressionId: activeExpressionId,
-        trackingMode,
-        cameraStarting,
-        webcamRunning: trackerRef.current.isRunning() || Boolean(mockTrackingRef.current?.enabled),
-        faceDetected: telemetry.faceDetected,
-        trackingFps: telemetry.fps,
-        trackingError: telemetry.error ?? null,
-      }),
+      getState: () => {
+        const tel = telemetryRef.current;
+        return {
+          ready: shownCharacterId !== null,
+          characterId: targetCharacterId,
+          expressionId: activeExpressionId,
+          trackingMode,
+          cameraStarting,
+          webcamRunning: trackerRef.current.isRunning() || Boolean(mockTrackingRef.current?.enabled),
+          faceDetected: tel.faceDetected,
+          trackingFps: tel.fps,
+          renderFps: renderFpsRef.current,
+          detectMs: trackerRef.current.getAverageDetectMs(),
+          trackingError: tel.error ?? null,
+        };
+      },
     };
     (window as unknown as { __live2dPet?: typeof api }).__live2dPet = api;
     return () => {
@@ -1735,9 +1753,6 @@ export function App() {
     startWebcam,
     stopWebcam,
     targetCharacterId,
-    telemetry.error,
-    telemetry.faceDetected,
-    telemetry.fps,
     trackerRef,
     trackingMode,
     triggerHitInteraction,
@@ -2002,12 +2017,13 @@ export function App() {
           playsInline
           autoPlay
           muted
-          className="fixed w-px h-px opacity-0 pointer-events-none"
           style={{
             position: 'fixed',
-            width: '1px',
-            height: '1px',
-            opacity: 0,
+            top: 0,
+            left: 0,
+            width: '2px',
+            height: '2px',
+            opacity: 0.001,
             pointerEvents: 'none',
           }}
         />

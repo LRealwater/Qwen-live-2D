@@ -56,6 +56,10 @@ export class WebcamFaceTracker {
   private sessionSeq = 0;
   private lastVideoTime = -1;
   private lastStepMs = performance.now();
+  private lastRenderMs = performance.now();
+  private lastDetectAtMs = 0;
+  private lastFaceFoundMs = 0;
+  private avgDetectMs = 0;
   private frameCounter = 0;
   private fpsTimestamp = performance.now();
   private currentFps = 0;
@@ -64,6 +68,8 @@ export class WebcamFaceTracker {
   private lastRawPose = { yaw: 0, pitch: 0, roll: 0, mouthOpen: 0 };
   private filters = new Map<ParamId, OneEuroFilter>();
   private smoothed: Partial<ParamValues> = {};
+  private display: Partial<ParamValues> = {};
+  private hasDisplay = false;
   private latestLandmarks: Array<{ x: number; y: number; z: number }> = [];
 
   public async start(
@@ -81,8 +87,8 @@ export class WebcamFaceTracker {
 
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
-          width: { ideal: 640 },
-          height: { ideal: 480 },
+          width: { ideal: 320 },
+          height: { ideal: 240 },
           facingMode: 'user',
           frameRate: { ideal: 30 },
         },
@@ -128,9 +134,16 @@ export class WebcamFaceTracker {
 
       this.running = true;
       this.lastStepMs = performance.now();
+      this.lastRenderMs = this.lastStepMs;
+      this.lastDetectAtMs = 0;
+      this.lastFaceFoundMs = 0;
+      this.avgDetectMs = 0;
       this.fpsTimestamp = this.lastStepMs;
       this.frameCounter = 0;
       this.currentFps = 0;
+      this.smoothed = {};
+      this.display = {};
+      this.hasDisplay = false;
     } catch (err) {
       if (session !== this.sessionSeq) return;
       this.stop();
@@ -161,6 +174,10 @@ export class WebcamFaceTracker {
     this.running = false;
     this.latestLandmarks = [];
     this.filters.clear();
+    this.smoothed = {};
+    this.display = {};
+    this.hasDisplay = false;
+    this.avgDetectMs = 0;
     if (this.stream) {
       this.stream.getTracks().forEach((t) => t.stop());
       this.stream = null;
@@ -169,6 +186,35 @@ export class WebcamFaceTracker {
       this.video.srcObject = null;
       this.video = null;
     }
+  }
+
+  public getAverageDetectMs(): number {
+    return Math.round(this.avgDetectMs * 10) / 10;
+  }
+
+  private advanceDisplay(renderDt: number): Partial<ParamValues> | null {
+    const keys = Object.keys(this.smoothed) as ParamId[];
+    if (keys.length === 0) return null;
+    if (!this.hasDisplay) {
+      for (const k of keys) {
+        this.display[k] = this.smoothed[k];
+      }
+      this.hasDisplay = true;
+      return this.display;
+    }
+    const fastAlpha = 1 - Math.exp(-30 * renderDt);
+    const smoothAlpha = 1 - Math.exp(-20 * renderDt);
+    for (const k of keys) {
+      const target = this.smoothed[k]!;
+      const cur = this.display[k];
+      if (cur === undefined) {
+        this.display[k] = target;
+      } else {
+        const alpha = k.includes('Eye') || k.includes('Mouth') ? fastAlpha : smoothAlpha;
+        this.display[k] = cur + (target - cur) * alpha;
+      }
+    }
+    return this.display;
   }
 
   public calibrateNeutral(): void {
@@ -205,26 +251,41 @@ export class WebcamFaceTracker {
     }
 
     const now = performance.now();
-    if (this.video.currentTime === this.lastVideoTime) {
+    const renderDt = clamp((now - this.lastRenderMs) / 1000, 0.002, 0.05);
+    this.lastRenderMs = now;
+
+    // Adaptive inference pacing: if detectForVideo() is heavy (e.g. non-SIMD WASM on older engines),
+    // pace detection so it never starves the 60fps WebGL2 render loop while display interpolation
+    // keeps motion silky continuous between camera frames.
+    const minDetectIntervalMs =
+      this.avgDetectMs > 18 ? Math.min(55, this.avgDetectMs * 1.5) : 0;
+    const isSameVideoFrame = this.video.currentTime === this.lastVideoTime;
+    const shouldThrottle =
+      minDetectIntervalMs > 0 && now - this.lastDetectAtMs < minDetectIntervalMs;
+
+    if (isSameVideoFrame || shouldThrottle) {
+      const faceValid = this.latestLandmarks.length > 0 || now - this.lastFaceFoundMs < 350;
+      const interp = faceValid ? this.advanceDisplay(renderDt) : null;
       return {
-        params: Object.keys(this.smoothed).length ? this.smoothed : null,
+        params: interp,
         telemetry: {
           active: true,
           fps: this.currentFps,
-          faceDetected: this.latestLandmarks.length > 0,
-          confidence: this.latestLandmarks.length > 0 ? 0.96 : 0,
-          headYaw: this.smoothed.ParamAngleX ?? 0,
-          headPitch: this.smoothed.ParamAngleY ?? 0,
-          headRoll: this.smoothed.ParamAngleZ ?? 0,
-          jawOpen: this.smoothed.ParamMouthOpenY ?? 0,
-          eyeBlinkL: 1 - (this.smoothed.ParamEyeLOpen ?? 1),
-          eyeBlinkR: 1 - (this.smoothed.ParamEyeROpen ?? 1),
+          faceDetected: faceValid && interp !== null,
+          confidence: faceValid ? 0.96 : 0,
+          headYaw: this.display.ParamAngleX ?? 0,
+          headPitch: this.display.ParamAngleY ?? 0,
+          headRoll: this.display.ParamAngleZ ?? 0,
+          jawOpen: this.display.ParamMouthOpenY ?? 0,
+          eyeBlinkL: 1 - (this.display.ParamEyeLOpen ?? 1),
+          eyeBlinkR: 1 - (this.display.ParamEyeROpen ?? 1),
         },
       };
     }
 
-    const dt = Math.min(Math.max((now - this.lastStepMs) / 1000, 0.004), 0.1);
+    const dt = clamp((now - this.lastStepMs) / 1000, 0.004, 0.1);
     this.lastStepMs = now;
+    this.lastDetectAtMs = now;
     this.lastVideoTime = this.video.currentTime;
     this.frameCounter++;
     if (now - this.fpsTimestamp >= 1000) {
@@ -233,28 +294,34 @@ export class WebcamFaceTracker {
       this.fpsTimestamp = now;
     }
 
+    const t0 = performance.now();
     const result = this.landmarker.detectForVideo(this.video, now);
+    const detectCost = performance.now() - t0;
+    this.avgDetectMs = this.avgDetectMs === 0 ? detectCost : this.avgDetectMs * 0.8 + detectCost * 0.2;
+
     const hasFace = result.faceLandmarks && result.faceLandmarks.length > 0;
 
     if (!hasFace) {
       this.latestLandmarks = [];
+      const inGrace = this.hasDisplay && now - this.lastFaceFoundMs < 350;
       return {
-        params: null,
+        params: inGrace ? this.advanceDisplay(renderDt) : null,
         telemetry: {
           active: true,
           fps: this.currentFps,
-          faceDetected: false,
-          confidence: 0,
-          headYaw: 0,
-          headPitch: 0,
-          headRoll: 0,
-          jawOpen: 0,
-          eyeBlinkL: 0,
-          eyeBlinkR: 0,
+          faceDetected: inGrace,
+          confidence: inGrace ? 0.6 : 0,
+          headYaw: inGrace ? (this.display.ParamAngleX ?? 0) : 0,
+          headPitch: inGrace ? (this.display.ParamAngleY ?? 0) : 0,
+          headRoll: inGrace ? (this.display.ParamAngleZ ?? 0) : 0,
+          jawOpen: inGrace ? (this.display.ParamMouthOpenY ?? 0) : 0,
+          eyeBlinkL: inGrace ? 1 - (this.display.ParamEyeLOpen ?? 1) : 0,
+          eyeBlinkR: inGrace ? 1 - (this.display.ParamEyeROpen ?? 1) : 0,
         },
       };
     }
 
+    this.lastFaceFoundMs = now;
     this.latestLandmarks = result.faceLandmarks[0];
 
     const bs: Record<string, number> = {};
@@ -385,8 +452,10 @@ export class WebcamFaceTracker {
       this.smoothed[key] = f.filter(val, dt);
     }
 
+    const interp = this.advanceDisplay(renderDt) ?? this.smoothed;
+
     return {
-      params: this.smoothed,
+      params: interp,
       telemetry: {
         active: true,
         fps: this.currentFps,

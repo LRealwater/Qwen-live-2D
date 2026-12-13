@@ -3,12 +3,14 @@
 Qwen-live-2D Desktop Pet (千问酱桌面宠物)
 -----------------------------------------
 Transparent, frameless, always-on-top Windows desktop pet powered by the
-local WebGL2 Live2D engine (`dist/?pet=1`) + PyQt5 QtWebEngine.
+local WebGL2 Live2D engine (`dist/?pet=1`) + PyQt6 QtWebEngine (Chromium 140+,
+full WASM SIMD & modern WebGL2 acceleration; with graceful PyQt5 fallback).
 
 Features:
 - Pure per-pixel alpha transparent window (zero borders, zero taskbar clutter)
 - Dynamic Win32 WS_EX_TRANSPARENT click-through on transparent pixels
 - Global desktop cursor eye/head tracking across all monitors
+- Offline 30-60 FPS MediaPipe ARKit 52 webcam face tracking (WASM SIMD accelerated)
 - Left-click 5-zone interactions (摸头 / 捏脸 / 折扇 / 手包 / 徽章)
 - Left-drag to move anywhere, mouse wheel to smoothly resize
 - System Tray + Right-click Chinese menu (8 expressions, characters, ghost lock, Studio)
@@ -30,27 +32,151 @@ import sys
 import threading
 import webbrowser
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
-# Configure Chromium WebGL2 flags before Qt imports
+# Preload Windows System32 ICU & VC++ runtime before Qt6 imports so Conda's older
+# `icuuc.dll` / `MSVCP140.dll` never collide with Qt 6.12+ / Chromium 140+.
+if sys.platform == "win32":
+    os.environ["PATH"] = r"C:\Windows\System32;" + os.environ.get("PATH", "")
+    for _sys_dll in ("icuuc.dll", "icuin.dll", "MSVCP140.dll", "MSVCP140_1.dll"):
+        _sys_path = os.path.join(r"C:\Windows\System32", _sys_dll)
+        if os.path.exists(_sys_path):
+            try:
+                ctypes.WinDLL(_sys_path)
+            except OSError:
+                pass
+
+# Configure Chromium WebGL2 + anti-background-throttling flags before Qt imports
 os.environ.setdefault(
     "QTWEBENGINE_CHROMIUM_FLAGS",
-    "--enable-webgl --ignore-gpu-blocklist --autoplay-policy=no-user-gesture-required",
+    "--enable-webgl --ignore-gpu-blocklist --enable-gpu-rasterization --enable-zero-copy "
+    "--autoplay-policy=no-user-gesture-required "
+    "--disable-background-timer-throttling --disable-renderer-backgrounding "
+    "--disable-backgrounding-occluded-windows",
 )
 
-from PyQt5.QtCore import QCoreApplication, QEvent, QPoint, Qt, QTimer, QUrl
-from PyQt5.QtGui import QCursor, QIcon, QPainter, QPainterPath, QPixmap, QSurfaceFormat
-from PyQt5.QtWebEngineWidgets import QWebEnginePage, QWebEngineSettings, QWebEngineView
-from PyQt5.QtWidgets import (
-    QAction,
-    QActionGroup,
-    QApplication,
-    QMenu,
-    QMessageBox,
-    QSystemTrayIcon,
-    QVBoxLayout,
-    QWidget,
-)
+try:
+    from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, Qt, QTimer, QUrl
+    from PyQt6.QtGui import (
+        QAction,
+        QActionGroup,
+        QCursor,
+        QIcon,
+        QPainter,
+        QPainterPath,
+        QPixmap,
+        QSurfaceFormat,
+    )
+    from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings
+    try:
+        from PyQt6.QtWebEngineCore import QWebEnginePermission
+    except ImportError:
+        QWebEnginePermission = None  # type: ignore[assignment]
+    from PyQt6.QtWebEngineWidgets import QWebEngineView
+    from PyQt6.QtWidgets import (
+        QApplication,
+        QMenu,
+        QMessageBox,
+        QSystemTrayIcon,
+        QVBoxLayout,
+        QWidget,
+    )
+
+    IS_QT6 = True
+except ImportError:
+    from PyQt5.QtCore import QCoreApplication, QEvent, QPoint, Qt, QTimer, QUrl  # type: ignore[no-redef]
+    from PyQt5.QtGui import (  # type: ignore[no-redef]
+        QCursor,
+        QIcon,
+        QPainter,
+        QPainterPath,
+        QPixmap,
+        QSurfaceFormat,
+    )
+    from PyQt5.QtWebEngineWidgets import (  # type: ignore[no-redef]
+        QWebEnginePage,
+        QWebEngineSettings,
+        QWebEngineView,
+    )
+    from PyQt5.QtWidgets import (  # type: ignore[no-redef]
+        QAction,
+        QActionGroup,
+        QApplication,
+        QMenu,
+        QMessageBox,
+        QSystemTrayIcon,
+        QVBoxLayout,
+        QWidget,
+    )
+
+    QWebEnginePermission = None  # type: ignore[assignment]
+    IS_QT6 = False
+
+# Unified Qt5 / Qt6 enum constants
+if IS_QT6:
+    WA_TRANSLUCENT = Qt.WidgetAttribute.WA_TranslucentBackground
+    WA_NO_SYS_BG = Qt.WidgetAttribute.WA_NoSystemBackground
+    COLOR_TRANSPARENT = Qt.GlobalColor.transparent
+    CTX_NO_MENU = Qt.ContextMenuPolicy.NoContextMenu
+    WIN_FRAMELESS = Qt.WindowType.FramelessWindowHint
+    WIN_TOOL = Qt.WindowType.Tool
+    WIN_ON_TOP = Qt.WindowType.WindowStaysOnTopHint
+    AA_SHARE_GL = Qt.ApplicationAttribute.AA_ShareOpenGLContexts
+    BTN_LEFT = Qt.MouseButton.LeftButton
+    BTN_RIGHT = Qt.MouseButton.RightButton
+    ASPECT_EXPAND = Qt.AspectRatioMode.KeepAspectRatioByExpanding
+    SMOOTH_XFORM = Qt.TransformationMode.SmoothTransformation
+    ANTIALIAS = QPainter.RenderHint.Antialiasing
+    EV_CHILD_ADDED = QEvent.Type.ChildAdded
+    EV_MOUSE_PRESS = QEvent.Type.MouseButtonPress
+    EV_MOUSE_MOVE = QEvent.Type.MouseMove
+    EV_MOUSE_RELEASE = QEvent.Type.MouseButtonRelease
+    EV_WHEEL = QEvent.Type.Wheel
+    TRAY_INFO = QSystemTrayIcon.MessageIcon.Information
+    TRAY_CONTEXT = QSystemTrayIcon.ActivationReason.Context
+    TRAY_DBLCLICK = QSystemTrayIcon.ActivationReason.DoubleClick
+    JS_ERR_LEVEL = QWebEnginePage.JavaScriptConsoleMessageLevel.ErrorMessageLevel
+    WEB_ATTR_WEBGL = QWebEngineSettings.WebAttribute.WebGLEnabled
+    WEB_ATTR_ACCEL_2D = QWebEngineSettings.WebAttribute.Accelerated2dCanvasEnabled
+    WEB_ATTR_LOCAL_REMOTE = QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls
+    WEB_ATTR_SCROLLBARS = QWebEngineSettings.WebAttribute.ShowScrollBars
+    FEAT_VIDEO = QWebEnginePage.Feature.MediaVideoCapture
+    FEAT_AV = QWebEnginePage.Feature.MediaAudioVideoCapture
+    FEAT_AUDIO = QWebEnginePage.Feature.MediaAudioCapture
+    PERM_GRANT = QWebEnginePage.PermissionPolicy.PermissionGrantedByUser
+    PERM_DENY = QWebEnginePage.PermissionPolicy.PermissionDeniedByUser
+else:
+    WA_TRANSLUCENT = Qt.WA_TranslucentBackground
+    WA_NO_SYS_BG = Qt.WA_NoSystemBackground
+    COLOR_TRANSPARENT = Qt.transparent
+    CTX_NO_MENU = Qt.NoContextMenu
+    WIN_FRAMELESS = Qt.FramelessWindowHint
+    WIN_TOOL = Qt.Tool
+    WIN_ON_TOP = Qt.WindowStaysOnTopHint
+    AA_SHARE_GL = Qt.AA_ShareOpenGLContexts
+    BTN_LEFT = Qt.LeftButton
+    BTN_RIGHT = Qt.RightButton
+    ASPECT_EXPAND = Qt.KeepAspectRatioByExpanding
+    SMOOTH_XFORM = Qt.SmoothTransformation
+    ANTIALIAS = QPainter.Antialiasing
+    EV_CHILD_ADDED = QEvent.ChildAdded
+    EV_MOUSE_PRESS = QEvent.MouseButtonPress
+    EV_MOUSE_MOVE = QEvent.MouseMove
+    EV_MOUSE_RELEASE = QEvent.MouseButtonRelease
+    EV_WHEEL = QEvent.Wheel
+    TRAY_INFO = QSystemTrayIcon.Information
+    TRAY_CONTEXT = QSystemTrayIcon.Context
+    TRAY_DBLCLICK = QSystemTrayIcon.DoubleClick
+    JS_ERR_LEVEL = QWebEnginePage.ErrorMessageLevel
+    WEB_ATTR_WEBGL = QWebEngineSettings.WebGLEnabled
+    WEB_ATTR_ACCEL_2D = QWebEngineSettings.Accelerated2dCanvasEnabled
+    WEB_ATTR_LOCAL_REMOTE = QWebEngineSettings.LocalContentCanAccessRemoteUrls
+    WEB_ATTR_SCROLLBARS = QWebEngineSettings.ShowScrollBars
+    FEAT_VIDEO = QWebEnginePage.MediaVideoCapture
+    FEAT_AV = QWebEnginePage.MediaAudioVideoCapture
+    FEAT_AUDIO = QWebEnginePage.MediaAudioCapture
+    PERM_GRANT = QWebEnginePage.PermissionGrantedByUser
+    PERM_DENY = QWebEnginePage.PermissionDeniedByUser
 
 
 def _resolve_runtime_paths() -> tuple[Path, Path, Path]:
@@ -164,6 +290,18 @@ def set_win32_click_through(hwnd: int, transparent: bool) -> None:
         pass
 
 
+def event_global_pos(event: Any) -> QPoint:
+    if hasattr(event, "globalPosition"):
+        return event.globalPosition().toPoint()
+    return event.globalPos()
+
+
+def event_local_pos(event: Any) -> QPoint:
+    if hasattr(event, "position"):
+        return event.position().toPoint()
+    return event.pos()
+
+
 class SilentStaticHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, format: str, *args: Any) -> None:
         return  # keep background server completely silent
@@ -202,11 +340,11 @@ def make_round_tray_icon() -> QIcon:
             src = QPixmap(str(path))
             if not src.isNull():
                 size = 64
-                scaled = src.scaled(size, size, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
+                scaled = src.scaled(size, size, ASPECT_EXPAND, SMOOTH_XFORM)
                 out = QPixmap(size, size)
-                out.fill(Qt.transparent)
+                out.fill(COLOR_TRANSPARENT)
                 painter = QPainter(out)
-                painter.setRenderHint(QPainter.Antialiasing, True)
+                painter.setRenderHint(ANTIALIAS, True)
                 clip = QPainterPath()
                 clip.addEllipse(0, 0, size, size)
                 painter.setClipPath(clip)
@@ -222,22 +360,48 @@ class PetWebPage(QWebEnginePage):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.console_errors: list[str] = []
-        self.featurePermissionRequested.connect(self._on_feature_permission)
+        if IS_QT6 and QWebEnginePermission is not None and hasattr(self, "permissionRequested"):
+            self.permissionRequested.connect(self._on_qt6_permission)
+        else:
+            self.featurePermissionRequested.connect(self._on_feature_permission)
 
-    def _on_feature_permission(self, origin: QUrl, feature: QWebEnginePage.Feature) -> None:
+    def _on_qt6_permission(self, permission: Any) -> None:
+        origin = permission.origin()
+        ptype = permission.permissionType()
+        allowed = (
+            QWebEnginePermission.PermissionType.MediaVideoCapture,
+            QWebEnginePermission.PermissionType.MediaAudioVideoCapture,
+            QWebEnginePermission.PermissionType.MediaAudioCapture,
+        )
+        if origin.host() in ("127.0.0.1", "localhost") and ptype in allowed:
+            permission.grant()
+        else:
+            permission.deny()
+
+    def _on_feature_permission(self, origin: QUrl, feature: Any) -> None:
         host = origin.host()
         if host in ("127.0.0.1", "localhost") and feature in (
-            QWebEnginePage.MediaVideoCapture,
-            QWebEnginePage.MediaAudioVideoCapture,
-            QWebEnginePage.MediaAudioCapture,
+            FEAT_VIDEO,
+            FEAT_AV,
+            FEAT_AUDIO,
         ):
-            self.setFeaturePermission(origin, feature, QWebEnginePage.PermissionGrantedByUser)
+            self.setFeaturePermission(origin, feature, PERM_GRANT)
         else:
-            self.setFeaturePermission(origin, feature, QWebEnginePage.PermissionDeniedByUser)
+            self.setFeaturePermission(origin, feature, PERM_DENY)
 
-    def javaScriptConsoleMessage(self, level: int, message: str, lineNumber: int, sourceID: str) -> None:
-        if level >= QWebEnginePage.ErrorMessageLevel:
+    def javaScriptConsoleMessage(
+        self, level: Any, message: str, lineNumber: int, sourceID: str
+    ) -> None:
+        if level == JS_ERR_LEVEL or (not IS_QT6 and level >= JS_ERR_LEVEL):
             self.console_errors.append(f"{sourceID}:{lineNumber} {message}")
+
+    def eval_js(self, code: str, callback: Callable[[Any], None] | None = None) -> None:
+        if callback is None:
+            self.runJavaScript(code)
+        elif IS_QT6:
+            self.runJavaScript(code, 0, callback)
+        else:
+            self.runJavaScript(code, callback)
 
 
 class QwenDesktopPet(QWidget):
@@ -258,6 +422,7 @@ class QwenDesktopPet(QWidget):
         self.pet_ready = False
         self.click_through_active = False
         self.hit_query_inflight = False
+        self.poll_tick_seq = 0
         self.last_gaze = (99.0, 99.0)
         self.drag_pressed = False
         self.dragging = False
@@ -267,8 +432,8 @@ class QwenDesktopPet(QWidget):
         self.filtered_child: QWidget | None = None
 
         self._apply_window_flags(initial=True)
-        self.setAttribute(Qt.WA_TranslucentBackground, True)
-        self.setAttribute(Qt.WA_NoSystemBackground, True)
+        self.setAttribute(WA_TRANSLUCENT, True)
+        self.setAttribute(WA_NO_SYS_BG, True)
         self.setWindowTitle("千问酱 桌面宠物")
 
         width = int(self.cfg["width"])
@@ -283,16 +448,16 @@ class QwenDesktopPet(QWidget):
         self.web = QWebEngineView(self)
         self.page = PetWebPage(self.web)
         self.web.setPage(self.page)
-        self.web.setAttribute(Qt.WA_TranslucentBackground, True)
+        self.web.setAttribute(WA_TRANSLUCENT, True)
         self.web.setStyleSheet("background: transparent;")
-        self.page.setBackgroundColor(Qt.transparent)
-        self.web.setContextMenuPolicy(Qt.NoContextMenu)
+        self.page.setBackgroundColor(COLOR_TRANSPARENT)
+        self.web.setContextMenuPolicy(CTX_NO_MENU)
 
         settings = self.web.settings()
-        settings.setAttribute(QWebEngineSettings.WebGLEnabled, True)
-        settings.setAttribute(QWebEngineSettings.Accelerated2dCanvasEnabled, True)
-        settings.setAttribute(QWebEngineSettings.LocalContentCanAccessRemoteUrls, True)
-        settings.setAttribute(QWebEngineSettings.ShowScrollBars, False)
+        settings.setAttribute(WEB_ATTR_WEBGL, True)
+        settings.setAttribute(WEB_ATTR_ACCEL_2D, True)
+        settings.setAttribute(WEB_ATTR_LOCAL_REMOTE, True)
+        settings.setAttribute(WEB_ATTR_SCROLLBARS, False)
 
         layout.addWidget(self.web)
         self.web.installEventFilter(self)
@@ -321,9 +486,9 @@ class QwenDesktopPet(QWidget):
         self.ready_timer.start()
 
     def _apply_window_flags(self, initial: bool = False) -> None:
-        flags = Qt.FramelessWindowHint | Qt.Tool
+        flags = WIN_FRAMELESS | WIN_TOOL
         if self.cfg.get("alwaysOnTop", True):
-            flags |= Qt.WindowStaysOnTopHint
+            flags |= WIN_ON_TOP
         was_visible = self.isVisible()
         self.setWindowFlags(flags)
         if not initial and was_visible:
@@ -335,7 +500,6 @@ class QwenDesktopPet(QWidget):
         avail = screen.availableGeometry() if screen else None
         saved_x, saved_y = self.cfg.get("x"), self.cfg.get("y")
         if avail is not None and isinstance(saved_x, int) and isinstance(saved_y, int):
-            # Ensure saved position stays reachable on screen
             cx = max(avail.left() - self.width() // 2, min(avail.right() - self.width() // 2, saved_x))
             cy = max(avail.top() - 40, min(avail.bottom() - 80, saved_y))
             self.move(cx, cy)
@@ -372,7 +536,7 @@ class QwenDesktopPet(QWidget):
 
     def _check_pet_ready(self) -> None:
         self._attach_child_filter()
-        self.page.runJavaScript(
+        self.page.eval_js(
             "window.__live2dPet ? window.__live2dPet.getState() : null",
             self._handle_ready_state,
         )
@@ -387,18 +551,19 @@ class QwenDesktopPet(QWidget):
             if expr and expr != "default":
                 self.set_expression(expr)
             if self.test_webcam:
-                QTimer.singleShot(7000, self._run_webcam_test)
+                QTimer.singleShot(6500, self._run_webcam_test)
             elif self.self_test_out:
                 QTimer.singleShot(700, self._run_self_test)
 
     def _run_webcam_test(self) -> None:
         def on_res(state: Any) -> None:
-            print("WEBCAM_TEST_STATE:", json.dumps(state, ensure_ascii=False))
-            print("CONSOLE_ERRORS:", len(self.page.console_errors), self.page.console_errors)
-            self.page.runJavaScript("window.__live2dPet && window.__live2dPet.stopWebcam('cursor');")
+            print("ENGINE:", "PyQt6" if IS_QT6 else "PyQt5", flush=True)
+            print("WEBCAM_TEST_STATE:", json.dumps(state, ensure_ascii=False), flush=True)
+            print("CONSOLE_ERRORS:", len(self.page.console_errors), self.page.console_errors, flush=True)
+            self.page.eval_js("window.__live2dPet && window.__live2dPet.stopWebcam('cursor');")
             QTimer.singleShot(300, QApplication.quit)
 
-        self.page.runJavaScript(
+        self.page.eval_js(
             "window.__live2dPet ? window.__live2dPet.getState() : null",
             on_res,
         )
@@ -406,7 +571,6 @@ class QwenDesktopPet(QWidget):
     def _run_self_test(self) -> None:
         out_path = Path(self.self_test_out or "pet_selftest.png")
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        # Verify hit-test on center (character) and corner (transparent) + trigger headpat
         cx, cy = self.width() // 2, self.height() // 2
         js = (
             f"(() => {{"
@@ -415,7 +579,7 @@ class QwenDesktopPet(QWidget):
             f" const hitCenter = p.hitTestCharacter({cx}, {cy});"
             f" const hitCorner = p.hitTestCharacter(6, 6);"
             f" p.triggerInteraction('headpat');"
-            f" return {{ hitCenter, hitCorner, state: p.getState() }};"
+            f" return {{ hitCenter, hitCorner, ua: navigator.userAgent, state: p.getState() }};"
             f"}})()"
         )
 
@@ -423,14 +587,15 @@ class QwenDesktopPet(QWidget):
             def capture_and_quit() -> None:
                 pix = self.grab()
                 pix.save(str(out_path))
-                print("SELF_TEST_RESULT:", json.dumps(res, ensure_ascii=False))
-                print("CONSOLE_ERRORS:", len(self.page.console_errors), self.page.console_errors)
-                print("SCREENSHOT:", str(out_path))
+                print("ENGINE:", "PyQt6" if IS_QT6 else "PyQt5", flush=True)
+                print("SELF_TEST_RESULT:", json.dumps(res, ensure_ascii=False), flush=True)
+                print("CONSOLE_ERRORS:", len(self.page.console_errors), self.page.console_errors, flush=True)
+                print("SCREENSHOT:", str(out_path), flush=True)
                 QApplication.quit()
 
             QTimer.singleShot(450, capture_and_quit)
 
-        self.page.runJavaScript(js, on_res)
+        self.page.eval_js(js, on_res)
 
     def _set_click_through(self, enabled: bool) -> None:
         if enabled == self.click_through_active:
@@ -452,7 +617,7 @@ class QwenDesktopPet(QWidget):
             ny = math.tanh((face_y - gp.y()) / 420.0)
             if abs(nx - self.last_gaze[0]) > 0.008 or abs(ny - self.last_gaze[1]) > 0.008:
                 self.last_gaze = (nx, ny)
-                self.page.runJavaScript(
+                self.page.eval_js(
                     f"window.__live2dPet && window.__live2dPet.setGlobalCursor({nx:.3f}, {ny:.3f});"
                 )
 
@@ -471,10 +636,14 @@ class QwenDesktopPet(QWidget):
 
         if self.hit_query_inflight:
             return
+        self.poll_tick_seq += 1
+        # During live webcam face tracking, reduce JS hit-test IPC to ~14Hz
+        if self.cfg.get("followMode") == "webcam" and (self.poll_tick_seq % 2 != 0):
+            return
         lx = gp.x() - geom.left()
         ly = gp.y() - geom.top()
         self.hit_query_inflight = True
-        self.page.runJavaScript(
+        self.page.eval_js(
             f"window.__live2dPet ? window.__live2dPet.hitTestCharacter({lx}, {ly}) : true",
             self._on_hit_test_result,
         )
@@ -490,35 +659,35 @@ class QwenDesktopPet(QWidget):
 
     def eventFilter(self, obj: Any, event: QEvent) -> bool:
         etype = event.type()
-        if etype == QEvent.ChildAdded and obj is self.web:
+        if etype == EV_CHILD_ADDED and obj is self.web:
             QTimer.singleShot(0, self._attach_child_filter)
             return False
 
         if self.cfg.get("ghostLock", False):
             return False
 
-        if etype == QEvent.MouseButtonPress:
+        if etype == EV_MOUSE_PRESS:
             btn = event.button()
-            if btn == Qt.LeftButton:
+            if btn == BTN_LEFT:
                 self.drag_pressed = True
                 self.dragging = False
-                self.drag_start_global = event.globalPos()
-                self.drag_start_local = event.pos()
+                self.drag_start_global = event_global_pos(event)
+                self.drag_start_local = event_local_pos(event)
                 self.drag_win_origin = self.pos()
                 return True
-            if btn == Qt.RightButton:
-                self._show_context_menu(event.globalPos())
+            if btn == BTN_RIGHT:
+                self._show_context_menu(event_global_pos(event))
                 return True
 
-        elif etype == QEvent.MouseMove and self.drag_pressed:
-            delta = event.globalPos() - self.drag_start_global
+        elif etype == EV_MOUSE_MOVE and self.drag_pressed:
+            delta = event_global_pos(event) - self.drag_start_global
             if not self.dragging and (abs(delta.x()) + abs(delta.y()) >= 5):
                 self.dragging = True
             if self.dragging:
                 self.move(self.drag_win_origin + delta)
             return True
 
-        elif etype == QEvent.MouseButtonRelease and event.button() == Qt.LeftButton and self.drag_pressed:
+        elif etype == EV_MOUSE_RELEASE and event.button() == BTN_LEFT and self.drag_pressed:
             was_drag = self.dragging
             self.drag_pressed = False
             self.dragging = False
@@ -527,12 +696,12 @@ class QwenDesktopPet(QWidget):
                 save_config(self.cfg)
             else:
                 lx, ly = self.drag_start_local.x(), self.drag_start_local.y()
-                self.page.runJavaScript(
+                self.page.eval_js(
                     f"window.__live2dPet && window.__live2dPet.triggerClickAt({lx}, {ly});"
                 )
             return True
 
-        elif etype == QEvent.Wheel:
+        elif etype == EV_WHEEL:
             delta_y = event.angleDelta().y()
             if delta_y != 0:
                 step = 28 if delta_y > 0 else -28
@@ -560,14 +729,14 @@ class QwenDesktopPet(QWidget):
     def set_expression(self, expr_id: str) -> None:
         self.cfg["expressionId"] = expr_id
         save_config(self.cfg)
-        self.page.runJavaScript(
+        self.page.eval_js(
             f"window.__live2dPet && window.__live2dPet.setExpression({json.dumps(expr_id)});"
         )
 
     def set_character(self, char_id: str) -> None:
         self.cfg["characterId"] = char_id
         save_config(self.cfg)
-        self.page.runJavaScript(
+        self.page.eval_js(
             f"window.__live2dPet && window.__live2dPet.setCharacter({json.dumps(char_id)});"
         )
 
@@ -576,31 +745,31 @@ class QwenDesktopPet(QWidget):
         save_config(self.cfg)
         self._update_tray_tooltip()
         if mode == "webcam":
-            self.page.runJavaScript("window.__live2dPet && window.__live2dPet.startWebcam();")
+            self.page.eval_js("window.__live2dPet && window.__live2dPet.startWebcam();")
         else:
-            self.page.runJavaScript(
+            self.page.eval_js(
                 f"window.__live2dPet && window.__live2dPet.setFollowMode({json.dumps(mode)});"
             )
 
     def calibrate_face(self) -> None:
-        self.page.runJavaScript("window.__live2dPet && window.__live2dPet.calibrateFace();")
+        self.page.eval_js("window.__live2dPet && window.__live2dPet.calibrateFace();")
 
     def closeEvent(self, event: Any) -> None:
         try:
-            self.page.runJavaScript("window.__live2dPet && window.__live2dPet.stopWebcam('cursor');")
+            self.page.eval_js("window.__live2dPet && window.__live2dPet.stopWebcam('cursor');")
         except Exception:
             pass
         super().closeEvent(event)
 
     def quit_pet(self) -> None:
         try:
-            self.page.runJavaScript("window.__live2dPet && window.__live2dPet.stopWebcam('cursor');")
+            self.page.eval_js("window.__live2dPet && window.__live2dPet.stopWebcam('cursor');")
         except Exception:
             pass
         QTimer.singleShot(120, QApplication.quit)
 
     def trigger_interaction(self, zone: str) -> None:
-        self.page.runJavaScript(
+        self.page.eval_js(
             f"window.__live2dPet && window.__live2dPet.triggerInteraction({json.dumps(zone)});"
         )
 
@@ -614,8 +783,12 @@ class QwenDesktopPet(QWidget):
         save_config(self.cfg)
         self._set_click_through(bool(checked))
         if self.tray and self.tray.isVisible():
-            msg = "已开启鼠标穿透锁定，点击将直接穿过角色（可在托盘图标右键关闭）" if checked else "已恢复正常点击与拖拽互动"
-            self.tray.showMessage("千问酱桌宠", msg, QSystemTrayIcon.Information, 2600)
+            msg = (
+                "已开启鼠标穿透锁定，点击将直接穿过角色（可在托盘图标右键关闭）"
+                if checked
+                else "已恢复正常点击与拖拽互动"
+            )
+            self.tray.showMessage("千问酱桌宠", msg, TRAY_INFO, 2600)
 
     def open_full_studio(self) -> None:
         char_id = str(self.cfg.get("characterId", "ziyun"))
@@ -656,7 +829,8 @@ class QwenDesktopPet(QWidget):
         expr_group.setExclusive(True)
         cur_expr = str(self.cfg.get("expressionId", "default"))
         for eid, label in EXPRESSIONS:
-            act = QAction(label, expr_menu, checkable=True)
+            act = QAction(label, expr_menu)
+            act.setCheckable(True)
             act.setChecked(eid == cur_expr)
             act.triggered.connect(lambda _c=False, _id=eid: self.set_expression(_id))
             expr_group.addAction(act)
@@ -680,7 +854,8 @@ class QwenDesktopPet(QWidget):
             ("demo", "✨ 自动灵动演示"),
             ("manual", "🌙 安静待机"),
         ]:
-            act = QAction(label, mode_menu, checkable=True)
+            act = QAction(label, mode_menu)
+            act.setCheckable(True)
             act.setChecked(mid == cur_mode)
             act.triggered.connect(lambda _c=False, _m=mid: self.set_follow_mode(_m))
             mode_group.addAction(act)
@@ -695,7 +870,8 @@ class QwenDesktopPet(QWidget):
         # 4. Size presets
         size_menu = menu.addMenu("🔍 桌宠大小")
         for label, w in SIZE_PRESETS:
-            act = QAction(label, size_menu, checkable=True)
+            act = QAction(label, size_menu)
+            act.setCheckable(True)
             act.setChecked(abs(self.width() - w) <= 22)
             act.triggered.connect(lambda _c=False, _w=w: self.resize_pet(_w))
             size_menu.addAction(act)
@@ -704,19 +880,22 @@ class QwenDesktopPet(QWidget):
         char_menu = menu.addMenu("🎀 切换角色")
         cur_char = str(self.cfg.get("characterId", "ziyun"))
         for cid, label in CHARACTERS:
-            act = QAction(label, char_menu, checkable=True)
+            act = QAction(label, char_menu)
+            act.setCheckable(True)
             act.setChecked(cid == cur_char)
             act.triggered.connect(lambda _c=False, _cid=cid: self.set_character(_cid))
             char_menu.addAction(act)
 
         menu.addSeparator()
 
-        act_top = QAction("📌 窗口置顶", menu, checkable=True)
+        act_top = QAction("📌 窗口置顶", menu)
+        act_top.setCheckable(True)
         act_top.setChecked(bool(self.cfg.get("alwaysOnTop", True)))
         act_top.triggered.connect(self.toggle_always_on_top)
         menu.addAction(act_top)
 
-        act_ghost = QAction("👻 鼠标穿透锁定", menu, checkable=True)
+        act_ghost = QAction("👻 鼠标穿透锁定", menu)
+        act_ghost.setCheckable(True)
         act_ghost.setChecked(bool(self.cfg.get("ghostLock", False)))
         act_ghost.triggered.connect(self.toggle_ghost_lock)
         menu.addAction(act_ghost)
@@ -739,7 +918,10 @@ class QwenDesktopPet(QWidget):
 
     def _show_context_menu(self, global_pos: QPoint) -> None:
         menu = self._build_menu()
-        menu.exec_(global_pos)
+        if IS_QT6:
+            menu.exec(global_pos)
+        else:
+            menu.exec_(global_pos)
 
     def _update_tray_tooltip(self) -> None:
         if not hasattr(self, "tray") or not self.tray:
@@ -758,10 +940,10 @@ class QwenDesktopPet(QWidget):
         self.tray.activated.connect(self._on_tray_activated)
         self.tray.show()
 
-    def _on_tray_activated(self, reason: int) -> None:
-        if reason == QSystemTrayIcon.Context:
+    def _on_tray_activated(self, reason: Any) -> None:
+        if reason == TRAY_CONTEXT:
             self._show_context_menu(QCursor.pos())
-        elif reason == QSystemTrayIcon.DoubleClick:
+        elif reason == TRAY_DBLCLICK:
             if not self.isVisible():
                 self.show()
             self.raise_()
@@ -780,9 +962,10 @@ def main() -> int:
     fmt.setAlphaBufferSize(8)
     QSurfaceFormat.setDefaultFormat(fmt)
 
-    QCoreApplication.setAttribute(Qt.AA_ShareOpenGLContexts, True)
-    QCoreApplication.setAttribute(Qt.AA_EnableHighDpiScaling, True)
-    QCoreApplication.setAttribute(Qt.AA_UseHighDpiPixmaps, True)
+    QCoreApplication.setAttribute(AA_SHARE_GL, True)
+    if not IS_QT6:
+        QCoreApplication.setAttribute(Qt.AA_EnableHighDpiScaling, True)
+        QCoreApplication.setAttribute(Qt.AA_UseHighDpiPixmaps, True)
 
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
@@ -809,7 +992,7 @@ def main() -> int:
     )
     pet.show()
 
-    exit_code = app.exec_()
+    exit_code = app.exec() if IS_QT6 else app.exec_()
     if httpd is not None:
         httpd.shutdown()
     return exit_code
