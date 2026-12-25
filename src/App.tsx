@@ -324,6 +324,7 @@ export function App() {
     text: string;
   } | null>(null);
   const bubbleTimerRef = useRef<number | undefined>(undefined);
+  const petTalkingRef = useRef<boolean>(false);
   const touchGestureRef = useRef<{
     mode: 'none' | 'single' | 'pinch';
     startX: number;
@@ -848,6 +849,14 @@ export function App() {
         working.ParamMouthForm = speechMouth.form;
         working.ParamMouthFunnel = speechMouth.funnel;
         working.ParamMouthPucker = speechMouth.pucker;
+      } else if (petTalkingRef.current) {
+        // Lightweight silent lip-motion when external AI chat is streaming replies in pet mode
+        const tTalk = now / 1000;
+        const gate = 0.35 + 0.65 * Math.max(0, Math.sin(tTalk * 2.4));
+        const syl = (Math.sin(tTalk * 11.5) * 0.5 + 0.5) * (Math.sin(tTalk * 4.3) * 0.35 + 0.65);
+        working.ParamMouthOpenY = Math.max(working.ParamMouthOpenY, syl * 0.58 * gate);
+        working.ParamMouthFunnel = Math.max(working.ParamMouthFunnel, Math.max(0, Math.cos(tTalk * 3.1)) * 0.28 * gate);
+        working.ParamMouthForm = lerp(working.ParamMouthForm, 0.35 + Math.sin(tTalk * 2.9) * 0.25, 0.5);
       }
 
       // Smooth zero-tear body-part click reaction envelope (auto-returns cleanly after ~2s!)
@@ -1670,6 +1679,9 @@ export function App() {
       },
       showBubble: (text: string, durationMs = 2400) => {
         showPetBubble(text, durationMs);
+      },
+      setTalking: (talking: boolean) => {
+        petTalkingRef.current = Boolean(talking);
       },
       setExternalFaceFrame: (
         payload: {

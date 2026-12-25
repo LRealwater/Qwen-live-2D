@@ -34,6 +34,11 @@ import webbrowser
 from pathlib import Path
 from typing import Any, Callable
 
+# Ensure sibling module `pet_chat.py` is importable when run from any cwd
+_SCRIPT_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
+
 # Preload Windows System32 ICU & VC++ runtime before Qt6 imports so Conda's older
 # `icuuc.dll` / `MSVCP140.dll` never collide with Qt 6.12+ / Chromium 140+.
 if sys.platform == "win32":
@@ -111,6 +116,8 @@ except ImportError:
 
     QWebEnginePermission = None  # type: ignore[assignment]
     IS_QT6 = False
+
+from pet_chat import DEFAULT_CHAT_CONFIG, FloatingChatWindow, merge_chat_config
 
 # Unified Qt5 / Qt6 enum constants
 if IS_QT6:
@@ -246,6 +253,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "followMode": "cursor",
     "alwaysOnTop": True,
     "ghostLock": False,
+    "chat": dict(DEFAULT_CHAT_CONFIG),
 }
 
 # Win32 constants for flicker-free dynamic click-through
@@ -264,6 +272,7 @@ def load_config() -> dict[str, Any]:
         except Exception:
             pass
     cfg["width"] = max(240, min(620, int(cfg.get("width", 360))))
+    cfg["chat"] = merge_chat_config(cfg.get("chat"))
     return cfg
 
 
@@ -306,6 +315,13 @@ class SilentStaticHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, format: str, *args: Any) -> None:
         return  # keep background server completely silent
 
+    def end_headers(self) -> None:
+        # Prevent browsers from caching stale index.html chunk hashes across rebuilds/restarts
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        self.send_header("Pragma", "no-cache")
+        self.send_header("Expires", "0")
+        super().end_headers()
+
     def guess_type(self, path: str) -> str:
         if path.endswith(".mjs") or path.endswith(".js"):
             return "application/javascript"
@@ -319,11 +335,17 @@ class ThreadedTCPServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
     daemon_threads = True
 
 
+PREFERRED_PORT = 17865
+
+
 def start_local_server(directory: Path) -> tuple[ThreadedTCPServer, int]:
     mimetypes.add_type("application/javascript", ".mjs")
     mimetypes.add_type("application/wasm", ".wasm")
     handler = functools.partial(SilentStaticHandler, directory=str(directory))
-    httpd = ThreadedTCPServer(("127.0.0.1", 0), handler)
+    try:
+        httpd = ThreadedTCPServer(("127.0.0.1", PREFERRED_PORT), handler)
+    except OSError:
+        httpd = ThreadedTCPServer(("127.0.0.1", 0), handler)
     port = httpd.server_address[1]
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
@@ -430,6 +452,7 @@ class QwenDesktopPet(QWidget):
         self.drag_start_local = QPoint()
         self.drag_win_origin = QPoint()
         self.filtered_child: QWidget | None = None
+        self.chat_win: FloatingChatWindow | None = None
 
         self._apply_window_flags(initial=True)
         self.setAttribute(WA_TRANSLUCENT, True)
@@ -754,7 +777,55 @@ class QwenDesktopPet(QWidget):
     def calibrate_face(self) -> None:
         self.page.eval_js("window.__live2dPet && window.__live2dPet.calibrateFace();")
 
+    def set_talking(self, talking: bool) -> None:
+        val = "true" if talking else "false"
+        self.page.eval_js(
+            f"window.__live2dPet && window.__live2dPet.setTalking && window.__live2dPet.setTalking({val});"
+        )
+
+    def show_pet_bubble(self, text: str, duration_ms: int = 3200) -> None:
+        self.page.eval_js(
+            f"window.__live2dPet && window.__live2dPet.showBubble({json.dumps(text)}, {int(duration_ms)});"
+        )
+
+    def _ensure_chat_window(self) -> FloatingChatWindow:
+        if self.chat_win is None:
+            def _save_chat(new_chat_cfg: dict[str, Any]) -> None:
+                self.cfg["chat"] = merge_chat_config(new_chat_cfg)
+                save_config(self.cfg)
+
+            self.chat_win = FloatingChatWindow(
+                chat_cfg=self.cfg.get("chat", {}),
+                on_save_config=_save_chat,
+                on_expression=self.set_expression,
+                on_bubble=self.show_pet_bubble,
+                on_talking=self.set_talking,
+            )
+        return self.chat_win
+
+    def toggle_chat_window(self) -> None:
+        win = self._ensure_chat_window()
+        if win.isVisible():
+            win.hide_chat()
+        else:
+            screen = QApplication.primaryScreen()
+            avail = screen.availableGeometry() if screen else None
+            win.show_and_focus(self.geometry(), avail)
+
+    def open_chat_settings(self) -> None:
+        win = self._ensure_chat_window()
+        win.open_settings()
+
+    def clear_chat_history(self) -> None:
+        if self.chat_win is not None:
+            self.chat_win.clear_history()
+
     def closeEvent(self, event: Any) -> None:
+        if self.chat_win is not None:
+            try:
+                self.chat_win.shutdown()
+            except Exception:
+                pass
         try:
             self.page.eval_js("window.__live2dPet && window.__live2dPet.stopWebcam('cursor');")
         except Exception:
@@ -762,6 +833,11 @@ class QwenDesktopPet(QWidget):
         super().closeEvent(event)
 
     def quit_pet(self) -> None:
+        if self.chat_win is not None:
+            try:
+                self.chat_win.shutdown()
+            except Exception:
+                pass
         try:
             self.page.eval_js("window.__live2dPet && window.__live2dPet.stopWebcam('cursor');")
         except Exception:
@@ -792,6 +868,11 @@ class QwenDesktopPet(QWidget):
 
     def open_full_studio(self) -> None:
         char_id = str(self.cfg.get("characterId", "ziyun"))
+        if self.cfg.get("followMode") == "webcam":
+            self.set_follow_mode("cursor")
+            self.page.eval_js(
+                "window.__live2dPet && window.__live2dPet.showBubble('已打开完整 Studio 并释放摄像头', 2600);"
+            )
         webbrowser.open(f"{self.base_url}/?char={char_id}")
 
     def _build_menu(self) -> QMenu:
@@ -822,6 +903,23 @@ class QwenDesktopPet(QWidget):
             }
             """
         )
+
+        # 0. AI Floating Chat (defer via QTimer.singleShot(0) to avoid QMenu nested loop conflicts)
+        chat_visible = bool(self.chat_win is not None and self.chat_win.isVisible())
+        act_chat = QAction("💬 AI 透明对话条（隐藏）" if chat_visible else "💬 AI 透明对话条", menu)
+        act_chat.triggered.connect(lambda _c=False: QTimer.singleShot(0, self.toggle_chat_window))
+        menu.addAction(act_chat)
+
+        act_chat_cfg = QAction("⚙️ API 聊天设置", menu)
+        act_chat_cfg.triggered.connect(lambda _c=False: QTimer.singleShot(0, self.open_chat_settings))
+        menu.addAction(act_chat_cfg)
+
+        act_chat_clr = QAction("🧹 清空聊天记忆", menu)
+        act_chat_clr.setEnabled(bool(self.chat_win is not None and self.chat_win.history))
+        act_chat_clr.triggered.connect(lambda _c=False: QTimer.singleShot(0, self.clear_chat_history))
+        menu.addAction(act_chat_clr)
+
+        menu.addSeparator()
 
         # 1. Expressions submenu
         expr_menu = menu.addMenu("🎭 切换表情")

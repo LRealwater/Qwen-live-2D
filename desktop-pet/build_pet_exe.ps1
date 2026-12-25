@@ -88,6 +88,7 @@ $pyiArgs = @(
     "--distpath", $stageRoot,
     "--workpath", $workDir,
     "--specpath", $workDir,
+    "--paths", $scriptDir,
     "--add-data", "$(Join-Path $repoRoot 'dist');dist"
 )
 if (Test-Path $icoPath) {

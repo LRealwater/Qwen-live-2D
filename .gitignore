@@ -26,3 +26,5 @@ desktop-pet/pet_config.json
 desktop-pet/qwen_pet.ico
 desktop-pet/build_tmp/
 release/
+__pycache__/
+*.pyc

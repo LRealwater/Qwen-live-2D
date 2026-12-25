@@ -85,15 +85,24 @@ export class WebcamFaceTracker {
         throw new Error(unsupportedMessage);
       }
 
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          width: { ideal: 320 },
-          height: { ideal: 240 },
-          facingMode: 'user',
-          frameRate: { ideal: 30 },
-        },
-        audio: false,
-      });
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            width: { ideal: 320 },
+            height: { ideal: 240 },
+            facingMode: 'user',
+            frameRate: { ideal: 30 },
+          },
+          audio: false,
+        });
+      } catch {
+        // Fallback for Windows USB/integrated cameras that reject facingMode or 320x240 constraints
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: false,
+        });
+      }
       if (session !== this.sessionSeq) {
         stream.getTracks().forEach((track) => track.stop());
         return;

@@ -75,7 +75,7 @@ npm run build
 
 ## 🐾 Windows 桌面宠物版
 
-项目已内置透明置顶桌面宠物外壳（[`desktop-pet/qwen_pet.py`](./desktop-pet/qwen_pet.py)），支持**无边框像素级透明悬浮**、**透明区域自动鼠标穿透**、**全屏幕眼神跟随**、**离线 30 FPS 摄像头面部跟踪**（右键「动作模式 → 📷 摄像头面部跟踪」一键开启，并支持正脸中心校准）、**左键 5 部位点击互动**、**拖拽移动 / 滚轮缩放**与**系统托盘右键菜单**（切换 8 套表情、鼠标穿透锁定、一键打开完整 Studio 等）。
+项目已内置透明置顶桌面宠物外壳（[`desktop-pet/qwen_pet.py`](./desktop-pet/qwen_pet.py)）与 **AI 透明悬浮对话气泡**（[`desktop-pet/pet_chat.py`](./desktop-pet/pet_chat.py)），支持**无边框像素级透明悬浮**、**透明区域自动鼠标穿透**、**全屏幕眼神跟随**、**离线 60–75 FPS 摄像头面部跟踪**（PyQt6 Chromium 140+ / WASM SIMD，右键「动作模式 → 📷 摄像头面部跟踪」一键开启）、**外部 API 透明气泡对话**（极简透明输入条 + 半透明气泡流式回复，回复结束 2 秒后平滑淡出、悬停暂停淡出、支持一键回看与多轮记忆，兼容 DeepSeek / 通义千问 / OpenAI / 硅基流动 / Ollama 本地等任意 OpenAI 接口，自动联动表情与说话口型，API Key 仅保存在本机 `pet_config.json`）、**左键 5 部位点击互动**、**拖拽移动 / 滚轮缩放**与**系统托盘右键菜单**。
 
 ### 方式 A：绿色免安装版（推荐普通用户，零环境依赖）
 1. 前往本仓库右侧 **[Releases](https://github.com/LRealwater/Qwen-live-2D/releases)** 下载最新版 **`Qwen-live-2D-DesktopPet-Win64.zip`**。
